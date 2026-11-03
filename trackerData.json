@@ -935,6 +935,30 @@
             }
         ]
     },
+    "RichterCastle Enter": {
+        "type": "biome_enter",
+        "dlc": "Purple",
+        "sources": [
+            {
+                "biome": "DookuCastleHard",
+                "min_bc": 0,
+                "max_bc": 5,
+                "dlc": "Purple"
+            }
+        ]
+    },
+    "RichterCastle Exit": {
+        "type": "biome_exit",
+        "dlc": "Purple",
+        "sources": [
+            {
+                "biome": "DookuCastleHard",
+                "min_bc": 0,
+                "max_bc": 5,
+                "dlc": "Purple"
+            }
+        ]
+    },
     "LadderKey": {
         "type": "rune",
         "dlc": "",
@@ -1015,7 +1039,8 @@
                 "biome": "Bridge",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "Behemoth"
             }
         ]
     },
@@ -1027,7 +1052,8 @@
                 "biome": "BeholderPit",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "Beholder"
             }
         ]
     },
@@ -1039,7 +1065,8 @@
                 "biome": "TopClockTower",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "TimeKeeper"
             }
         ]
     },
@@ -1051,7 +1078,8 @@
                 "biome": "Giant",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "RiseOfTheGiant"
+                "dlc": "RiseOfTheGiant",
+                "mob": "Giant"
             }
         ]
     },
@@ -1063,7 +1091,8 @@
                 "biome": "Throne",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "KingsHand"
             }
         ]
     },
@@ -1075,7 +1104,8 @@
                 "biome": "Observatory",
                 "min_bc": 5,
                 "max_bc": 5,
-                "dlc": "RiseOfTheGiant"
+                "dlc": "RiseOfTheGiant",
+                "mob": "Collector"
             }
         ]
     },
@@ -1087,7 +1117,8 @@
                 "biome": "SwampHeart",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "TheBadSeed"
+                "dlc": "TheBadSeed",
+                "mob": "MamaTick"
             }
         ]
     },
@@ -1099,7 +1130,8 @@
                 "biome": "GardenerStage",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "FatalFalls"
+                "dlc": "FatalFalls",
+                "mob": "GardenerBoss"
             }
         ]
     },
@@ -1111,7 +1143,8 @@
                 "biome": "Lighthouse",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "TheQueenAndTheSea"
+                "dlc": "TheQueenAndTheSea",
+                "mob": "AmazonSurvival"
             }
         ]
     },
@@ -1123,7 +1156,8 @@
                 "biome": "Lighthouse",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "TheQueenAndTheSea"
+                "dlc": "TheQueenAndTheSea",
+                "mob": "AmazonTactic"
             }
         ]
     },
@@ -1135,7 +1169,8 @@
                 "biome": "Lighthouse",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "TheQueenAndTheSea"
+                "dlc": "TheQueenAndTheSea",
+                "mob": "AmazonBrutal"
             }
         ]
     },
@@ -1147,7 +1182,8 @@
                 "biome": "QueenArena",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "TheQueenAndTheSea"
+                "dlc": "TheQueenAndTheSea",
+                "mob": "Queen"
             }
         ]
     },
@@ -1159,7 +1195,8 @@
                 "biome": "DeathArena",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "Purple"
+                "dlc": "Purple",
+                "mob": "Death"
             }
         ]
     },
@@ -1171,7 +1208,8 @@
                 "biome": "DookuArena",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "Purple"
+                "dlc": "Purple",
+                "mob": "DookuBeast"
             }
         ]
     },
@@ -1516,10 +1554,18 @@
         "dlc": "",
         "sources": [
             {
-                "biome": "PrisonStart",
+                "biome": "Crypt",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "FatZombie"
+            },
+            {
+                "biome": "Bank",
+                "min_bc": 0,
+                "max_bc": 5,
+                "dlc": "",
+                "mob": "FatZombie"
             }
         ]
     },
@@ -1589,7 +1635,7 @@
         "sources": [
             {
                 "biome": "PrisonStart",
-                "min_bc": 5,
+                "min_bc": 0,
                 "max_bc": 5,
                 "dlc": ""
             }
@@ -3768,7 +3814,7 @@
         "sources": [
             {
                 "biome": "PrisonCourtyard",
-                "min_bc": 3,
+                "min_bc": 2,
                 "max_bc": 3,
                 "dlc": "",
                 "mob": "Ninja"
@@ -3782,35 +3828,35 @@
             },
             {
                 "biome": "ClockTower",
-                "min_bc": 3,
+                "min_bc": 2,
                 "max_bc": 5,
                 "dlc": "",
                 "mob": "Ninja"
             },
             {
                 "biome": "Crypt",
-                "min_bc": 3,
+                "min_bc": 2,
                 "max_bc": 5,
                 "dlc": "",
                 "mob": "Ninja"
             },
             {
                 "biome": "Swamp",
-                "min_bc": 3,
+                "min_bc": 2,
                 "max_bc": 2,
                 "dlc": "TheBadSeed",
                 "mob": "Ninja"
             },
             {
                 "biome": "Bank",
-                "min_bc": 3,
+                "min_bc": 2,
                 "max_bc": 5,
                 "dlc": "",
                 "mob": "Ninja"
             },
             {
                 "biome": "PurpleGarden",
-                "min_bc": 3,
+                "min_bc": 2,
                 "max_bc": 5,
                 "dlc": "Purple",
                 "mob": "Ninja"
@@ -4080,7 +4126,8 @@
                 "biome": "DeathArena",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "Purple"
+                "dlc": "Purple",
+                "mob": "Death"
             }
         ]
     },
@@ -5054,7 +5101,8 @@
                 "biome": "TopClockTower",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "TimeKeeper"
             }
         ]
     },
@@ -5091,7 +5139,8 @@
                 "biome": "Throne",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "KingsHand"
             }
         ]
     },
@@ -5323,7 +5372,8 @@
                 "biome": "Bridge",
                 "min_bc": 1,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "Behemoth"
             }
         ]
     },
@@ -5335,7 +5385,8 @@
                 "biome": "Bridge",
                 "min_bc": 2,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "Behemoth"
             }
         ]
     },
@@ -5347,7 +5398,8 @@
                 "biome": "Bridge",
                 "min_bc": 3,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "Behemoth"
             }
         ]
     },
@@ -5359,7 +5411,8 @@
                 "biome": "Bridge",
                 "min_bc": 4,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "Behemoth"
             }
         ]
     },
@@ -5371,7 +5424,8 @@
                 "biome": "BeholderPit",
                 "min_bc": 1,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "Beholder"
             }
         ]
     },
@@ -5383,7 +5437,8 @@
                 "biome": "BeholderPit",
                 "min_bc": 2,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "Beholder"
             }
         ]
     },
@@ -5395,7 +5450,8 @@
                 "biome": "BeholderPit",
                 "min_bc": 3,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "Beholder"
             }
         ]
     },
@@ -5407,7 +5463,8 @@
                 "biome": "BeholderPit",
                 "min_bc": 4,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "Beholder"
             }
         ]
     },
@@ -5590,13 +5647,6 @@
                 "min_bc": 0,
                 "max_bc": 5,
                 "dlc": "",
-                "mob": "Duelist"
-            },
-            {
-                "biome": "Cliff",
-                "min_bc": 0,
-                "max_bc": 5,
-                "dlc": "FatalFalls",
                 "mob": "Duelist"
             },
             {
@@ -6018,7 +6068,8 @@
                 "biome": "TopClockTower",
                 "min_bc": 1,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "TimeKeeper"
             }
         ]
     },
@@ -6030,7 +6081,8 @@
                 "biome": "TopClockTower",
                 "min_bc": 2,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "TimeKeeper"
             }
         ]
     },
@@ -6042,7 +6094,8 @@
                 "biome": "TopClockTower",
                 "min_bc": 3,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "TimeKeeper"
             }
         ]
     },
@@ -6054,7 +6107,8 @@
                 "biome": "TopClockTower",
                 "min_bc": 4,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "TimeKeeper"
             }
         ]
     },
@@ -6185,7 +6239,8 @@
                 "biome": "Giant",
                 "min_bc": 1,
                 "max_bc": 5,
-                "dlc": "RiseOfTheGiant"
+                "dlc": "RiseOfTheGiant",
+                "mob": "Giant"
             }
         ]
     },
@@ -6197,7 +6252,8 @@
                 "biome": "Giant",
                 "min_bc": 2,
                 "max_bc": 5,
-                "dlc": "RiseOfTheGiant"
+                "dlc": "RiseOfTheGiant",
+                "mob": "Giant"
             }
         ]
     },
@@ -6209,7 +6265,8 @@
                 "biome": "Giant",
                 "min_bc": 3,
                 "max_bc": 5,
-                "dlc": "RiseOfTheGiant"
+                "dlc": "RiseOfTheGiant",
+                "mob": "Giant"
             }
         ]
     },
@@ -6221,7 +6278,8 @@
                 "biome": "Giant",
                 "min_bc": 4,
                 "max_bc": 5,
-                "dlc": "RiseOfTheGiant"
+                "dlc": "RiseOfTheGiant",
+                "mob": "Giant"
             }
         ]
     },
@@ -6401,7 +6459,8 @@
                 "biome": "Throne",
                 "min_bc": 1,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "KingsHand"
             }
         ]
     },
@@ -6413,7 +6472,8 @@
                 "biome": "Throne",
                 "min_bc": 2,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "KingsHand"
             }
         ]
     },
@@ -6425,7 +6485,8 @@
                 "biome": "Throne",
                 "min_bc": 3,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "KingsHand"
             }
         ]
     },
@@ -6437,7 +6498,8 @@
                 "biome": "Throne",
                 "min_bc": 4,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "KingsHand"
             }
         ]
     },
@@ -6487,7 +6549,8 @@
                 "biome": "Observatory",
                 "min_bc": 5,
                 "max_bc": 5,
-                "dlc": "RiseOfTheGiant"
+                "dlc": "RiseOfTheGiant",
+                "mob": "Collector"
             }
         ]
     },
@@ -6499,7 +6562,8 @@
                 "biome": "Observatory",
                 "min_bc": 5,
                 "max_bc": 5,
-                "dlc": "RiseOfTheGiant"
+                "dlc": "RiseOfTheGiant",
+                "mob": "Collector"
             }
         ]
     },
@@ -6634,7 +6698,8 @@
                 "biome": "SwampHeart",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "TheBadSeed"
+                "dlc": "TheBadSeed",
+                "mob": "MamaTick"
             }
         ]
     },
@@ -6646,7 +6711,8 @@
                 "biome": "SwampHeart",
                 "min_bc": 1,
                 "max_bc": 5,
-                "dlc": "TheBadSeed"
+                "dlc": "TheBadSeed",
+                "mob": "MamaTick"
             }
         ]
     },
@@ -6658,7 +6724,8 @@
                 "biome": "SwampHeart",
                 "min_bc": 2,
                 "max_bc": 5,
-                "dlc": "TheBadSeed"
+                "dlc": "TheBadSeed",
+                "mob": "MamaTick"
             }
         ]
     },
@@ -6670,7 +6737,8 @@
                 "biome": "SwampHeart",
                 "min_bc": 3,
                 "max_bc": 5,
-                "dlc": "TheBadSeed"
+                "dlc": "TheBadSeed",
+                "mob": "MamaTick"
             }
         ]
     },
@@ -6682,7 +6750,8 @@
                 "biome": "SwampHeart",
                 "min_bc": 4,
                 "max_bc": 5,
-                "dlc": "TheBadSeed"
+                "dlc": "TheBadSeed",
+                "mob": "MamaTick"
             }
         ]
     },
@@ -6745,13 +6814,6 @@
         "sources": [
             {
                 "biome": "Tumulus",
-                "min_bc": 0,
-                "max_bc": 5,
-                "dlc": "FatalFalls",
-                "mob": "JavelinSnake"
-            },
-            {
-                "biome": "Cliff",
                 "min_bc": 0,
                 "max_bc": 5,
                 "dlc": "FatalFalls",
@@ -6899,7 +6961,8 @@
                 "biome": "GardenerStage",
                 "min_bc": 1,
                 "max_bc": 5,
-                "dlc": "FatalFalls"
+                "dlc": "FatalFalls",
+                "mob": "GardenerBoss"
             }
         ]
     },
@@ -6911,7 +6974,8 @@
                 "biome": "GardenerStage",
                 "min_bc": 2,
                 "max_bc": 5,
-                "dlc": "FatalFalls"
+                "dlc": "FatalFalls",
+                "mob": "GardenerBoss"
             }
         ]
     },
@@ -6923,7 +6987,8 @@
                 "biome": "GardenerStage",
                 "min_bc": 3,
                 "max_bc": 5,
-                "dlc": "FatalFalls"
+                "dlc": "FatalFalls",
+                "mob": "GardenerBoss"
             }
         ]
     },
@@ -6935,7 +7000,8 @@
                 "biome": "GardenerStage",
                 "min_bc": 4,
                 "max_bc": 5,
-                "dlc": "FatalFalls"
+                "dlc": "FatalFalls",
+                "mob": "GardenerBoss"
             }
         ]
     },
@@ -6999,7 +7065,8 @@
                 "biome": "Lighthouse",
                 "min_bc": 1,
                 "max_bc": 5,
-                "dlc": "TheQueenAndTheSea"
+                "dlc": "TheQueenAndTheSea",
+                "mob": "AmazonSurvival"
             }
         ]
     },
@@ -7011,7 +7078,8 @@
                 "biome": "Lighthouse",
                 "min_bc": 2,
                 "max_bc": 5,
-                "dlc": "TheQueenAndTheSea"
+                "dlc": "TheQueenAndTheSea",
+                "mob": "AmazonSurvival"
             }
         ]
     },
@@ -7023,7 +7091,8 @@
                 "biome": "Lighthouse",
                 "min_bc": 3,
                 "max_bc": 5,
-                "dlc": "TheQueenAndTheSea"
+                "dlc": "TheQueenAndTheSea",
+                "mob": "AmazonSurvival"
             }
         ]
     },
@@ -7035,7 +7104,8 @@
                 "biome": "Lighthouse",
                 "min_bc": 4,
                 "max_bc": 5,
-                "dlc": "TheQueenAndTheSea"
+                "dlc": "TheQueenAndTheSea",
+                "mob": "AmazonSurvival"
             }
         ]
     },
@@ -7047,7 +7117,8 @@
                 "biome": "QueenArena",
                 "min_bc": 1,
                 "max_bc": 5,
-                "dlc": "TheQueenAndTheSea"
+                "dlc": "TheQueenAndTheSea",
+                "mob": "Queen"
             }
         ]
     },
@@ -7059,7 +7130,8 @@
                 "biome": "QueenArena",
                 "min_bc": 2,
                 "max_bc": 5,
-                "dlc": "TheQueenAndTheSea"
+                "dlc": "TheQueenAndTheSea",
+                "mob": "Queen"
             }
         ]
     },
@@ -7071,7 +7143,8 @@
                 "biome": "QueenArena",
                 "min_bc": 3,
                 "max_bc": 5,
-                "dlc": "TheQueenAndTheSea"
+                "dlc": "TheQueenAndTheSea",
+                "mob": "Queen"
             }
         ]
     },
@@ -7083,7 +7156,8 @@
                 "biome": "QueenArena",
                 "min_bc": 4,
                 "max_bc": 5,
-                "dlc": "TheQueenAndTheSea"
+                "dlc": "TheQueenAndTheSea",
+                "mob": "Queen"
             }
         ]
     },
@@ -7381,7 +7455,8 @@
                 "biome": "DeathArena",
                 "min_bc": 1,
                 "max_bc": 5,
-                "dlc": "Purple"
+                "dlc": "Purple",
+                "mob": "Death"
             }
         ]
     },
@@ -7393,7 +7468,8 @@
                 "biome": "DeathArena",
                 "min_bc": 2,
                 "max_bc": 5,
-                "dlc": "Purple"
+                "dlc": "Purple",
+                "mob": "Death"
             }
         ]
     },
@@ -7405,7 +7481,8 @@
                 "biome": "DeathArena",
                 "min_bc": 3,
                 "max_bc": 5,
-                "dlc": "Purple"
+                "dlc": "Purple",
+                "mob": "Death"
             }
         ]
     },
@@ -7417,7 +7494,8 @@
                 "biome": "DeathArena",
                 "min_bc": 4,
                 "max_bc": 5,
-                "dlc": "Purple"
+                "dlc": "Purple",
+                "mob": "Death"
             }
         ]
     },
@@ -7465,7 +7543,8 @@
                 "biome": "DookuArena",
                 "min_bc": 1,
                 "max_bc": 5,
-                "dlc": "Purple"
+                "dlc": "Purple",
+                "mob": "DookuBeast"
             }
         ]
     },
@@ -7477,7 +7556,8 @@
                 "biome": "DookuArena",
                 "min_bc": 2,
                 "max_bc": 5,
-                "dlc": "Purple"
+                "dlc": "Purple",
+                "mob": "DookuBeast"
             }
         ]
     },
@@ -7489,7 +7569,8 @@
                 "biome": "DookuArena",
                 "min_bc": 3,
                 "max_bc": 5,
-                "dlc": "Purple"
+                "dlc": "Purple",
+                "mob": "DookuBeast"
             }
         ]
     },
@@ -7501,7 +7582,8 @@
                 "biome": "DookuArena",
                 "min_bc": 4,
                 "max_bc": 5,
-                "dlc": "Purple"
+                "dlc": "Purple",
+                "mob": "DookuBeast"
             }
         ]
     },
@@ -7519,13 +7601,13 @@
     },
     "ShipwreckKey": {
         "type": "item_no_blueprint",
-        "dlc": "",
+        "dlc": "TheQueenAndTheSea",
         "sources": [
             {
                 "biome": "StiltVillage",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "TheQueenAndTheSea"
             }
         ]
     },
@@ -7537,7 +7619,8 @@
                 "biome": "Observatory",
                 "min_bc": 5,
                 "max_bc": 5,
-                "dlc": "RiseOfTheGiant"
+                "dlc": "RiseOfTheGiant",
+                "mob": "Collector"
             }
         ]
     },
@@ -7669,7 +7752,22 @@
                 "biome": "Throne",
                 "min_bc": 0,
                 "max_bc": 0,
-                "dlc": ""
+                "dlc": "",
+                "mob": "KingsHand"
+            },
+            {
+                "biome": "QueenArena",
+                "min_bc": 0,
+                "max_bc": 0,
+                "dlc": "",
+                "mob": "Queen"
+            },
+            {
+                "biome": "DookuArena",
+                "min_bc": 0,
+                "max_bc": 0,
+                "dlc": "",
+                "mob": "DookuBeast"
             }
         ]
     },
@@ -7681,7 +7779,22 @@
                 "biome": "Throne",
                 "min_bc": 1,
                 "max_bc": 1,
-                "dlc": ""
+                "dlc": "",
+                "mob": "KingsHand"
+            },
+            {
+                "biome": "QueenArena",
+                "min_bc": 1,
+                "max_bc": 1,
+                "dlc": "",
+                "mob": "Queen"
+            },
+            {
+                "biome": "DookuArena",
+                "min_bc": 1,
+                "max_bc": 1,
+                "dlc": "",
+                "mob": "DookuBeast"
             }
         ]
     },
@@ -7693,7 +7806,22 @@
                 "biome": "Throne",
                 "min_bc": 2,
                 "max_bc": 2,
-                "dlc": ""
+                "dlc": "",
+                "mob": "KingsHand"
+            },
+            {
+                "biome": "QueenArena",
+                "min_bc": 2,
+                "max_bc": 2,
+                "dlc": "",
+                "mob": "Queen"
+            },
+            {
+                "biome": "DookuArena",
+                "min_bc": 2,
+                "max_bc": 2,
+                "dlc": "",
+                "mob": "DookuBeast"
             }
         ]
     },
@@ -7705,7 +7833,22 @@
                 "biome": "Throne",
                 "min_bc": 3,
                 "max_bc": 3,
-                "dlc": ""
+                "dlc": "",
+                "mob": "KingsHand"
+            },
+            {
+                "biome": "QueenArena",
+                "min_bc": 3,
+                "max_bc": 3,
+                "dlc": "",
+                "mob": "Queen"
+            },
+            {
+                "biome": "DookuArena",
+                "min_bc": 3,
+                "max_bc": 3,
+                "dlc": "",
+                "mob": "DookuBeast"
             }
         ]
     },
@@ -7717,7 +7860,8 @@
                 "biome": "Giant",
                 "min_bc": 4,
                 "max_bc": 4,
-                "dlc": "RiseOfTheGiant"
+                "dlc": "RiseOfTheGiant",
+                "mob": "Giant"
             }
         ]
     },
@@ -7729,7 +7873,8 @@
                 "biome": "Throne",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "KingsHand"
             }
         ]
     },
@@ -7767,7 +7912,8 @@
                 "biome": "Bridge",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "Behemoth"
             }
         ]
     },
@@ -7779,7 +7925,8 @@
                 "biome": "Bridge",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "Behemoth"
             }
         ]
     },
@@ -7791,7 +7938,8 @@
                 "biome": "Bridge",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "Behemoth"
             }
         ]
     },
@@ -7803,7 +7951,8 @@
                 "biome": "Bridge",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "Behemoth"
             }
         ]
     },
@@ -7815,7 +7964,8 @@
                 "biome": "Bridge",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "Behemoth"
             }
         ]
     },
@@ -7827,7 +7977,8 @@
                 "biome": "Bridge",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "Behemoth"
             }
         ]
     },
@@ -7839,7 +7990,8 @@
                 "biome": "Bridge",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "Behemoth"
             }
         ]
     },
@@ -7851,7 +8003,8 @@
                 "biome": "Bridge",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "Behemoth"
             }
         ]
     },
@@ -7863,7 +8016,8 @@
                 "biome": "Bridge",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "Behemoth"
             }
         ]
     },
@@ -7875,7 +8029,8 @@
                 "biome": "Bridge",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "Behemoth"
             }
         ]
     },
@@ -7887,7 +8042,8 @@
                 "biome": "BeholderPit",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "Beholder"
             }
         ]
     },
@@ -7899,7 +8055,8 @@
                 "biome": "BeholderPit",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "Beholder"
             }
         ]
     },
@@ -7911,7 +8068,8 @@
                 "biome": "BeholderPit",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "Beholder"
             }
         ]
     },
@@ -7923,7 +8081,8 @@
                 "biome": "BeholderPit",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "Beholder"
             }
         ]
     },
@@ -7935,7 +8094,8 @@
                 "biome": "BeholderPit",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "Beholder"
             }
         ]
     },
@@ -7947,7 +8107,8 @@
                 "biome": "BeholderPit",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "Beholder"
             }
         ]
     },
@@ -7959,7 +8120,8 @@
                 "biome": "BeholderPit",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "Beholder"
             }
         ]
     },
@@ -7971,7 +8133,8 @@
                 "biome": "BeholderPit",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "Beholder"
             }
         ]
     },
@@ -7983,7 +8146,8 @@
                 "biome": "SwampHeart",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "TheBadSeed"
+                "dlc": "TheBadSeed",
+                "mob": "MamaTick"
             }
         ]
     },
@@ -7995,7 +8159,8 @@
                 "biome": "SwampHeart",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "TheBadSeed"
+                "dlc": "TheBadSeed",
+                "mob": "MamaTick"
             }
         ]
     },
@@ -8007,7 +8172,8 @@
                 "biome": "SwampHeart",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "TheBadSeed"
+                "dlc": "TheBadSeed",
+                "mob": "MamaTick"
             }
         ]
     },
@@ -8019,7 +8185,8 @@
                 "biome": "SwampHeart",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "TheBadSeed"
+                "dlc": "TheBadSeed",
+                "mob": "MamaTick"
             }
         ]
     },
@@ -8031,7 +8198,8 @@
                 "biome": "TopClockTower",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "TimeKeeper"
             }
         ]
     },
@@ -8043,7 +8211,8 @@
                 "biome": "TopClockTower",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "TimeKeeper"
             }
         ]
     },
@@ -8055,7 +8224,8 @@
                 "biome": "TopClockTower",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "TimeKeeper"
             }
         ]
     },
@@ -8067,7 +8237,8 @@
                 "biome": "TopClockTower",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "TimeKeeper"
             }
         ]
     },
@@ -8079,7 +8250,8 @@
                 "biome": "TopClockTower",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "TimeKeeper"
             }
         ]
     },
@@ -8091,7 +8263,8 @@
                 "biome": "TopClockTower",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "TimeKeeper"
             }
         ]
     },
@@ -8103,7 +8276,8 @@
                 "biome": "TopClockTower",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "TimeKeeper"
             }
         ]
     },
@@ -8115,7 +8289,8 @@
                 "biome": "TopClockTower",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "TimeKeeper"
             }
         ]
     },
@@ -8127,7 +8302,8 @@
                 "biome": "Giant",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "RiseOfTheGiant"
+                "dlc": "RiseOfTheGiant",
+                "mob": "Giant"
             }
         ]
     },
@@ -8139,7 +8315,8 @@
                 "biome": "Giant",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "RiseOfTheGiant"
+                "dlc": "RiseOfTheGiant",
+                "mob": "Giant"
             }
         ]
     },
@@ -8151,7 +8328,8 @@
                 "biome": "Giant",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "RiseOfTheGiant"
+                "dlc": "RiseOfTheGiant",
+                "mob": "Giant"
             }
         ]
     },
@@ -8163,7 +8341,8 @@
                 "biome": "Giant",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "RiseOfTheGiant"
+                "dlc": "RiseOfTheGiant",
+                "mob": "Giant"
             }
         ]
     },
@@ -8175,7 +8354,8 @@
                 "biome": "Giant",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "RiseOfTheGiant"
+                "dlc": "RiseOfTheGiant",
+                "mob": "Giant"
             }
         ]
     },
@@ -8187,7 +8367,8 @@
                 "biome": "GardenerStage",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "FatalFalls"
+                "dlc": "FatalFalls",
+                "mob": "GardenerBoss"
             }
         ]
     },
@@ -8199,7 +8380,8 @@
                 "biome": "GardenerStage",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "FatalFalls"
+                "dlc": "FatalFalls",
+                "mob": "GardenerBoss"
             }
         ]
     },
@@ -8211,7 +8393,8 @@
                 "biome": "GardenerStage",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "FatalFalls"
+                "dlc": "FatalFalls",
+                "mob": "GardenerBoss"
             }
         ]
     },
@@ -8223,7 +8406,8 @@
                 "biome": "GardenerStage",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "FatalFalls"
+                "dlc": "FatalFalls",
+                "mob": "GardenerBoss"
             }
         ]
     },
@@ -8235,7 +8419,8 @@
                 "biome": "Throne",
                 "min_bc": 1,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "KingsHand"
             }
         ]
     },
@@ -8247,7 +8432,8 @@
                 "biome": "Throne",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "KingsHand"
             }
         ]
     },
@@ -8259,7 +8445,8 @@
                 "biome": "Throne",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "KingsHand"
             }
         ]
     },
@@ -8271,7 +8458,8 @@
                 "biome": "Throne",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "KingsHand"
             }
         ]
     },
@@ -8283,7 +8471,8 @@
                 "biome": "Lighthouse",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "TheQueenAndTheSea"
+                "dlc": "TheQueenAndTheSea",
+                "mob": "AmazonTactic"
             }
         ]
     },
@@ -8295,7 +8484,8 @@
                 "biome": "Lighthouse",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "TheQueenAndTheSea"
+                "dlc": "TheQueenAndTheSea",
+                "mob": "AmazonBrutal"
             }
         ]
     },
@@ -8307,7 +8497,8 @@
                 "biome": "Lighthouse",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "TheQueenAndTheSea"
+                "dlc": "TheQueenAndTheSea",
+                "mob": "AmazonSurvival"
             }
         ]
     },
@@ -8319,7 +8510,8 @@
                 "biome": "Lighthouse",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "TheQueenAndTheSea"
+                "dlc": "TheQueenAndTheSea",
+                "mob": "AmazonSurvival"
             }
         ]
     },
@@ -8331,7 +8523,8 @@
                 "biome": "Lighthouse",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "TheQueenAndTheSea"
+                "dlc": "TheQueenAndTheSea",
+                "mob": "AmazonSurvival"
             }
         ]
     },
@@ -8343,7 +8536,8 @@
                 "biome": "Lighthouse",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "TheQueenAndTheSea"
+                "dlc": "TheQueenAndTheSea",
+                "mob": "AmazonSurvival"
             }
         ]
     },
@@ -8355,7 +8549,8 @@
                 "biome": "QueenArena",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "TheQueenAndTheSea"
+                "dlc": "TheQueenAndTheSea",
+                "mob": "Queen"
             }
         ]
     },
@@ -8367,7 +8562,8 @@
                 "biome": "QueenArena",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "TheQueenAndTheSea"
+                "dlc": "TheQueenAndTheSea",
+                "mob": "Queen"
             }
         ]
     },
@@ -8379,7 +8575,8 @@
                 "biome": "QueenArena",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "TheQueenAndTheSea"
+                "dlc": "TheQueenAndTheSea",
+                "mob": "Queen"
             }
         ]
     },
@@ -8391,7 +8588,8 @@
                 "biome": "QueenArena",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "TheQueenAndTheSea"
+                "dlc": "TheQueenAndTheSea",
+                "mob": "Queen"
             }
         ]
     },
@@ -8403,7 +8601,8 @@
                 "biome": "Observatory",
                 "min_bc": 5,
                 "max_bc": 5,
-                "dlc": "RiseOfTheGiant"
+                "dlc": "RiseOfTheGiant",
+                "mob": "Collector"
             }
         ]
     },
@@ -8415,7 +8614,8 @@
                 "biome": "Observatory",
                 "min_bc": 5,
                 "max_bc": 5,
-                "dlc": "RiseOfTheGiant"
+                "dlc": "RiseOfTheGiant",
+                "mob": "Collector"
             }
         ]
     },
@@ -8427,7 +8627,8 @@
                 "biome": "DeathArena",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "Purple"
+                "dlc": "Purple",
+                "mob": "Death"
             }
         ]
     },
@@ -8439,7 +8640,8 @@
                 "biome": "DeathArena",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "Purple"
+                "dlc": "Purple",
+                "mob": "Death"
             }
         ]
     },
@@ -8451,7 +8653,8 @@
                 "biome": "DookuArena",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "Purple"
+                "dlc": "Purple",
+                "mob": "DookuBeast"
             }
         ]
     },
@@ -8463,7 +8666,8 @@
                 "biome": "DookuArena",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "Purple"
+                "dlc": "Purple",
+                "mob": "DookuBeast"
             }
         ]
     },
@@ -8475,7 +8679,8 @@
                 "biome": "DookuArena",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "Purple"
+                "dlc": "Purple",
+                "mob": "DookuBeast"
             }
         ]
     },
@@ -8719,6 +8924,7 @@
     "P_U28_PerkGoldShield": {
         "type": "blueprint_enemy",
         "dlc": "",
+        "rarity": "ForceGrenade",
         "sources": [
             {
                 "biome": "Bank",
@@ -8732,6 +8938,7 @@
     "P_U28_PerkGoldSpeed": {
         "type": "blueprint_enemy",
         "dlc": "",
+        "rarity": "ForceGrenade",
         "sources": [
             {
                 "biome": "Bank",
@@ -8862,7 +9069,7 @@
         "sources": [
             {
                 "biome": "PrisonStart",
-                "min_bc": 2,
+                "min_bc": 0,
                 "max_bc": 5,
                 "dlc": ""
             }
@@ -8912,7 +9119,8 @@
                 "biome": "Throne",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "KingsHand"
             }
         ]
     },
@@ -8970,7 +9178,7 @@
         "sources": [
             {
                 "biome": "PrisonStart",
-                "min_bc": 0,
+                "min_bc": 5,
                 "max_bc": 5,
                 "dlc": ""
             }
@@ -8990,13 +9198,13 @@
     },
     "Flawless": {
         "type": "head",
-        "dlc": "",
+        "dlc": "RiseOfTheGiant",
         "sources": [
             {
-                "biome": "Throne",
-                "min_bc": 0,
+                "biome": "Observatory",
+                "min_bc": 5,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "RiseOfTheGiant"
             }
         ]
     },
@@ -9032,7 +9240,8 @@
                 "biome": "Observatory",
                 "min_bc": 5,
                 "max_bc": 5,
-                "dlc": "RiseOfTheGiant"
+                "dlc": "RiseOfTheGiant",
+                "mob": "Collector"
             }
         ]
     },
@@ -9056,7 +9265,8 @@
                 "biome": "Throne",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "KingsHand"
             }
         ]
     },
@@ -9137,7 +9347,7 @@
         "dlc": "",
         "sources": [
             {
-                "biome": "Throne",
+                "biome": "Bank",
                 "min_bc": 0,
                 "max_bc": 5,
                 "dlc": ""
@@ -9248,19 +9458,22 @@
                 "biome": "Throne",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": ""
+                "dlc": "",
+                "mob": "KingsHand"
             },
             {
                 "biome": "QueenArena",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "TheQueenAndTheSea"
+                "dlc": "TheQueenAndTheSea",
+                "mob": "Queen"
             },
             {
                 "biome": "DookuArena",
                 "min_bc": 0,
                 "max_bc": 5,
-                "dlc": "Purple"
+                "dlc": "Purple",
+                "mob": "DookuBeast"
             }
         ]
     },
@@ -9381,6 +9594,102 @@
                 "max_bc": 5,
                 "dlc": "",
                 "type": "blueprint_floor"
+            }
+        ]
+    },
+    "BankUnlock": {
+        "type": "rune",
+        "dlc": "",
+        "sources": [
+            {
+                "biome": "Throne",
+                "min_bc": 0,
+                "max_bc": 5,
+                "dlc": ""
+            },
+            {
+                "biome": "QueenArena",
+                "min_bc": 0,
+                "max_bc": 5,
+                "dlc": "TheQueenAndTheSea"
+            },
+            {
+                "biome": "DookuArena",
+                "min_bc": 0,
+                "max_bc": 5,
+                "dlc": "Purple"
+            }
+        ]
+    },
+    "BossRushStatue": {
+        "type": "blueprint_floor",
+        "dlc": "",
+        "sources": [
+            {
+                "biome": "PrisonStart",
+                "min_bc": 0,
+                "max_bc": 5,
+                "dlc": ""
+            }
+        ]
+    },
+    "CavernKey": {
+        "type": "item_no_blueprint",
+        "dlc": "RiseOfTheGiant",
+        "sources": [
+            {
+                "biome": "PrisonStart",
+                "min_bc": 0,
+                "max_bc": 5,
+                "dlc": "RiseOfTheGiant"
+            }
+        ]
+    },
+    "TrainingUnlock": {
+        "type": "item_no_blueprint",
+        "dlc": "",
+        "sources": [
+            {
+                "biome": "PrisonStart",
+                "min_bc": 0,
+                "max_bc": 5,
+                "dlc": ""
+            }
+        ]
+    },
+    "RichterDashKey": {
+        "type": "rune",
+        "dlc": "Purple",
+        "sources": [
+            {
+                "biome": "DookuCastleHard",
+                "min_bc": 0,
+                "max_bc": 5,
+                "dlc": "Purple"
+            }
+        ]
+    },
+    "RichterUppercutKey": {
+        "type": "rune",
+        "dlc": "Purple",
+        "sources": [
+            {
+                "biome": "DookuCastleHard",
+                "min_bc": 0,
+                "max_bc": 5,
+                "dlc": "Purple"
+            }
+        ]
+    },
+    "TPSword": {
+        "type": "blueprint_floor",
+        "dlc": "Purple",
+        "sources": [
+            {
+                "biome": "DookuCastleHard",
+                "min_bc": 0,
+                "max_bc": 5,
+                "dlc": "Purple"
             }
         ]
     }

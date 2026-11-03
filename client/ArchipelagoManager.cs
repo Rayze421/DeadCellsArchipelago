@@ -3,7 +3,6 @@ using Archipelago.MultiClient.Net.Enums;
 using Archipelago.MultiClient.Net.Helpers;
 using Archipelago.MultiClient.Net.Packets;
 using Serilog;
-
 using static DeadCellsArchipelago.ItemManager;
 using static DeadCellsArchipelago.ItemQueue;
 using static DeadCellsArchipelago.Translator;
@@ -11,12 +10,15 @@ using static DeadCellsArchipelago.BlueprintManager;
 using System.Collections.ObjectModel;
 using Archipelago.MultiClient.Net.MessageLog.Messages;
 using System.Net.WebSockets;
+using dc;
+using Archipelago.MultiClient.Net.Models;
+using Newtonsoft.Json.Linq;
 
 namespace DeadCellsArchipelago
 {
     public class ArchipelagoManager
     {
-        private ArchipelagoSession? session;
+        public ArchipelagoSession? session;
         public DeathLinkManager? deathLinkManager;
         public DamageLinkManager? damageLinkManager;
         public HealthLinkManager? healthLinkManager;
@@ -33,6 +35,7 @@ namespace DeadCellsArchipelago
         public int bscOption;
         public int deathLinkEnabled;
         public bool includeCosmetics;
+        public bool includeAspects;
         public bool disableDeathLinkForAspects;
         public bool respawnUpScroll;
         public bool riseOfTheGiant;
@@ -51,6 +54,11 @@ namespace DeadCellsArchipelago
         public bool healthCurseLink;
         public bool trapLink;
         public string trapLinkGroup = "";
+        public bool flawlessScroll;
+        public bool enemySanity;
+        private List<Hint> Hints = [];
+        public Dictionary<string, int> trapWeights = [];
+        public RoomRandoData roomRando = new();
         
         public void Connect(string serverUrl, string slotName, string? password = null)
         {
@@ -60,7 +68,7 @@ namespace DeadCellsArchipelago
             
             try
             {
-                Log.Information($"=== Connecting to Archipelago: {serverUrl} (slot: {slotName}) ===");
+                Log.Information($"[AP] Connecting to Archipelago: {serverUrl} (slot: {slotName})");
                 
                 session = ArchipelagoSessionFactory.CreateSession(serverUrl);
                 
@@ -85,13 +93,15 @@ namespace DeadCellsArchipelago
                 if (result is LoginSuccessful success)
                 {
                     isConnected = true;
-                    Log.Information($"=== Connected to Archipelago ! Slot #{success.Slot} ===");
+                    logError = false;
+                    Log.Information($"[AP] Connected to Archipelago ! Slot {success.Slot}");
                     
                     var slotData = success.SlotData;
 
                     if (slotData.ContainsKey("boss_cells")) bscOption = Convert.ToInt32(slotData["boss_cells"]);
                     if (slotData.ContainsKey("death_link")) deathLinkEnabled = Convert.ToInt32(slotData["death_link"]);
                     if (slotData.ContainsKey("include_cosmetics")) includeCosmetics = Convert.ToBoolean(slotData["include_cosmetics"]);
+                    if (slotData.ContainsKey("include_aspects")) includeAspects = Convert.ToBoolean(slotData["include_aspects"]);
                     if (slotData.ContainsKey("death_link_aspect")) disableDeathLinkForAspects = Convert.ToBoolean(slotData["death_link_aspect"]);
                     if (slotData.ContainsKey("respawn_up")) respawnUpScroll = Convert.ToBoolean(slotData["respawn_up"]);
                     if (slotData.ContainsKey("dlc_rise_of_the_giant")) riseOfTheGiant = Convert.ToBoolean(slotData["dlc_rise_of_the_giant"]);
@@ -99,8 +109,11 @@ namespace DeadCellsArchipelago
                     if (slotData.ContainsKey("dlc_fatal_falls")) fatalFalls = Convert.ToBoolean(slotData["dlc_fatal_falls"]);
                     if (slotData.ContainsKey("dlc_the_queen_and_the_sea")) theQueenAndTheSea = Convert.ToBoolean(slotData["dlc_the_queen_and_the_sea"]);
                     if (slotData.ContainsKey("dlc_return_to_castlevania")) returnToCastlevania = Convert.ToBoolean(slotData["dlc_return_to_castlevania"]);
+                    if (slotData.ContainsKey("flawless_scroll")) flawlessScroll = Convert.ToBoolean(slotData["flawless_scroll"]);
+                    if (slotData.ContainsKey("enemy_sanity")) enemySanity = Convert.ToBoolean(slotData["enemy_sanity"]);
 
                     if (slotData.ContainsKey("apworld_version")) version = Convert.ToString(slotData["apworld_version"]) ?? "-0.1.1";
+                    Log.Information($"[AP] Apworld version {version}");
 
                     if (slotData.ContainsKey("death_link_group")) deathLinkGroup = Convert.ToString(slotData["death_link_group"]) ?? "";
                     if (slotData.ContainsKey("death_trap")) deathTrap = Convert.ToBoolean(slotData["death_trap"]);
@@ -113,6 +126,29 @@ namespace DeadCellsArchipelago
                     if (slotData.ContainsKey("trap_link")) trapLink = Convert.ToBoolean(slotData["trap_link"]);
                     if (slotData.ContainsKey("trap_link_group")) trapLinkGroup = Convert.ToString(slotData["trap_link_group"]) ?? "";
 
+                    if (slotData.ContainsKey("trap_weights"))
+                    {
+                        Dictionary<string, int> temp = ((JObject)slotData["trap_weights"]).ToObject<Dictionary<string, int>>()!;
+
+                        trapWeights["Trap_Curse"] = temp["trap_weight_curse"];
+                        trapWeights["Trap_SpawnElite"] = temp["trap_weight_elite"];
+                        trapWeights["Trap_RemoveGold"] = temp["trap_weight_gold"];
+                        trapWeights["Trap_BreakWeapon"] = temp["trap_weight_weapon_break"];
+                        trapWeights["Trap_InvertControls"] = temp["trap_weight_reverse"];
+                        trapWeights["Trap_FlawlessChallenge"] = temp["trap_weight_challenge"];
+                    } 
+                    else
+                    {
+                        trapWeights["Trap_Curse"] = 1;
+                        trapWeights["Trap_SpawnElite"] = 1;
+                        trapWeights["Trap_RemoveGold"] = 1;
+                        trapWeights["Trap_BreakWeapon"] = 1;
+                        trapWeights["Trap_InvertControls"] = 1;
+                        trapWeights["Trap_FlawlessChallenge"] = 1;
+                    }
+
+                    if (slotData.ContainsKey("room_randomizer")) roomRando.LoadData(JToken.FromObject(slotData["room_randomizer"]));
+
                     energyLinkManager = new EnergyLinkManager(session);
                     if (deathLinkEnabled >= 0) deathLinkManager = new DeathLinkManager(session, deathLinkGroup, disableDeathLinkForAspects, deathTrap, deathTrapLink);
                     if (damageLink) damageLinkManager = new DamageLinkManager(session, damageLinkGroup);
@@ -122,13 +158,13 @@ namespace DeadCellsArchipelago
                 else if (result is LoginFailure failure)
                 {
                     isConnected = false;
-                    Log.Error($"=== Failed to connect to Archipelago: {string.Join(", ", failure.Errors)} ===");
+                    Log.Error($"[AP] Failed to connect to Archipelago: {string.Join(", ", failure.Errors)}");
                 }
             }
             catch (Exception ex)
             {
                 isConnected = false;
-                Log.Error($"=== Error connecting to Archipelago: {ex.Message} ===");
+                Log.Error($"[AP] Error connecting to Archipelago: {ex.Message}");
             }
         }
 
@@ -138,20 +174,21 @@ namespace DeadCellsArchipelago
             {
                 session.Socket.DisconnectAsync();
                 isConnected = false;
-                Log.Information("=== Disconnecting from Archipelago ===");
+                Log.Information("[AP] Disconnecting from Archipelago");
             }
         }
         
-        public void SendCheck(string locationName, string internalId, string message)
+        public void SendCheck(string internalId)
         {
             if (!isConnected || session == null)
             {
-                SAVED_DATA?.SaveOfflineCheck(internalId, locationName);
+                SAVED_DATA?.SaveCheckSent(internalId);
                 return;
             }
             
             try
             {
+                string locationName = internalId;
                 if (IdToNameKeyExist(locationName))
                 {
                     locationName = GetName(locationName);
@@ -162,23 +199,23 @@ namespace DeadCellsArchipelago
                 
                 if (locationId == -1)
                 {
-                    Log.Error($"=== Location not found: {locationName} ===");
+                    Log.Error($"[AP] Location not found: {locationName}");
                     return;
                 }
 
                 if (session.Locations.AllLocationsChecked.Contains(locationId))
                 {
-                    Log.Error($"=== Location already sent: {locationName} ===");
+                    Log.Error($"[AP] Location already sent: {locationName}");
                     return;
                 }
 
                 session.Locations.CompleteLocationChecks(locationId);
-                Log.Information($"=== Location sent: {locationName} (ID: {locationId}) ===");
+                Log.Information($"[AP] Location sent: {locationName} (ID: {locationId})");
                 SaveChecks(internalId);
             }
             catch (Exception ex)
             {
-                Log.Error($"=== Error while sending check: {ex.Message} ===");
+                Log.Error($"[AP] Error while sending check: {ex.Message}");
             }
         }
 
@@ -192,13 +229,17 @@ namespace DeadCellsArchipelago
 
         public void SyncOfflineChecks()
         {
-            if (SAVED_DATA == null) return;
+            if (SAVED_DATA == null || session == null) return;
 
-            foreach(KeyValuePair<string, string> check in SAVED_DATA.OfflineChecks)
+            foreach(string check in SAVED_DATA.SentChecks)
             {
-                SendCheck(check.Key, check.Value, "");
-                SAVED_DATA.OfflineChecks.Remove(check.Key);
-                if (USER != null) SAVED_DATA.RemoveFromOfflineChecksJson(check.Key, USER.userId);
+                string locationName = check;
+                if (IdToNameKeyExist(locationName))
+                {
+                    locationName = GetName(locationName);
+                }
+                if (!session.Locations.AllLocationsChecked.Contains(session.Locations.GetLocationIdFromName("Dead Cells", locationName)))
+                    SendCheck(check);
             }
         }
 
@@ -208,7 +249,7 @@ namespace DeadCellsArchipelago
             
             var receivedItems = session.Items.AllItemsReceived;
             
-            Log.Information($"=== Synchronisation: {receivedItems.Count} items on server ===");
+            Log.Information($"[AP] Synchronisation: {receivedItems.Count} items on server");
             
             var countDifferent = 0;
             foreach (var item in receivedItems)
@@ -220,7 +261,7 @@ namespace DeadCellsArchipelago
                 AddItemToQueue(item.ItemName);
                 countDifferent++;
             }
-            Log.Information($"=== Synchronisation ended with {countDifferent} new items ===");
+            Log.Information($"[AP] Synchronisation ended with {countDifferent} new items");
         }
         
         private void OnItemReceived(ReceivedItemsHelper helper)
@@ -236,7 +277,7 @@ namespace DeadCellsArchipelago
             
             var checkedLocations = session.Locations.AllLocationsChecked;
             
-            Log.Information($"=== Synchronisation: {checkedLocations.Count} locations on server ===");
+            Log.Information($"[AP] Synchronisation: {checkedLocations.Count} locations on server");
             
             var countDifferent = 0;
             foreach (var locationId in checkedLocations)
@@ -244,7 +285,7 @@ namespace DeadCellsArchipelago
                 string locationName = session.Locations.GetLocationNameFromId(locationId);
 
                 string locationGameId = locationName;
-                if (FullNameToIdKeyExist(locationGameId))
+                if (NameToIdKeyExist(locationGameId))
                 {
                     locationGameId = GetId(locationGameId);
                 }
@@ -255,7 +296,7 @@ namespace DeadCellsArchipelago
                     countDifferent++;
                 }
             }
-            Log.Information($"=== Synchronisation ended with {countDifferent} new location ===");
+            Log.Information($"[AP] Synchronisation ended with {countDifferent} new location");
         }
 
         private void OnLocationsChecked(ReadOnlyCollection<long> newCheckedLocations)
@@ -265,7 +306,7 @@ namespace DeadCellsArchipelago
             foreach(long locationId in newCheckedLocations)
             {
                 string locationGameId = session.Locations.GetLocationNameFromId(locationId);;
-                if (FullNameToIdKeyExist(locationGameId)) locationGameId = GetId(locationGameId);
+                if (NameToIdKeyExist(locationGameId)) locationGameId = GetId(locationGameId);
 
                 if (!SAVED_DATA.IsCheckSent(locationGameId)) SaveChecks(locationGameId);
             }
@@ -273,10 +314,10 @@ namespace DeadCellsArchipelago
         
         private void OnError(Exception ex, string message)
         {
-            Log.Error($"=== Archipelago Error: {message} ===");
+            Log.Error($"[AP] Archipelago Error: {message}");
             if (ex is WebSocketException)
             {
-                Log.Warning($"=== Disconnecting... ===");
+                Log.Warning($"[AP] Disconnecting...");
                 isConnected = false;
                 logError = true;
                 logDesc = "Disconnected from server";
@@ -286,28 +327,20 @@ namespace DeadCellsArchipelago
         private void OnDisconnected(string reason)
         {
             isConnected = false;
-            Log.Warning($"=== Disconnected from Archipelago: {reason} ===");
+            Log.Warning($"[AP] Disconnected from Archipelago: {reason}");
         }
 
         private void SaveChecks(string internalId)
         {
-            if (SAVED_DATA != null)
-            {
-                SAVED_DATA.SaveCheckSent(internalId);
-                if(USER != null)
-                {
-                    SAVED_DATA.AppendToSentChecksJson(internalId, USER.userId);
-                }
-            }
-            else
-            {
-                Log.Error("=== Couldn't save check ===");
-            }
+            if (SAVED_DATA == null) return;
+
+            SAVED_DATA.SaveCheckSent(internalId);
+            SAVED_DATA.AppendToSentChecksJson(internalId, (int) Main.Class.ME.options.curSlot!);
         }
 
         public void SendVictory()
         {
-            if (session == null) return;
+            if (session == null || !isConnected) return;
             
             var statusUpdate = new StatusUpdatePacket
             {
@@ -325,10 +358,60 @@ namespace DeadCellsArchipelago
                 ItemSendLogMessage itemMessage = (ItemSendLogMessage) message;
                 if (itemMessage.IsSenderTheActivePlayer && !itemMessage.IsReceiverTheActivePlayer)
                 {
-                    Log.Information($"{itemMessage.Item.ItemName} to {itemMessage.Receiver}");
                     AddLogToQueue($"{itemMessage.Item.ItemName} to {itemMessage.Receiver}");
                 }
             }
+        }
+
+        public void HintLocation(string internalId)
+        {
+            if (session == null || !isConnected) return;
+
+            string locationName = internalId;
+            if (IdToNameKeyExist(locationName))
+            {
+                locationName = GetName(locationName);
+            }
+
+            var locationId = session.Locations.GetLocationIdFromName("Dead Cells", locationName);
+            if (locationId == -1)
+            {
+                Log.Error($"[AP] Location not found for hint: {locationName}");
+                return;
+            }
+
+            session.Hints.CreateHints(HintStatus.Unspecified, [locationId]);
+        }
+
+        public void UpdateRevealedHints()
+        {
+            if (session == null || !isConnected) return;
+            Hints = session.Hints.GetHints(session.Players.ActivePlayer.Slot, session.Players.ActivePlayer.Team).ToList();
+        }
+
+        public bool IsLocationHinted(string internalId)
+        {
+            if (session == null || !isConnected) return false;
+
+            string locationName = internalId;
+            if (IdToNameKeyExist(locationName))
+            {
+                locationName = GetName(locationName);
+            }
+
+            var locationId = session.Locations.GetLocationIdFromName("Dead Cells", locationName);
+            if (locationId == -1)
+            {
+                Log.Error($"[AP] Location not found to check hint: {locationName}");
+                return false;
+            }
+            
+            foreach (Hint hint in Hints)
+            {
+                if (hint.LocationId == locationId) return true;
+            }
+            
+            return false;
         }
     }
 }

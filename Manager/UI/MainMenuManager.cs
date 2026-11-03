@@ -8,8 +8,12 @@ using static DeadCellsArchipelago.ImageManager;
 using static DeadCellsArchipelago.HeroManager;
 using static DeadCellsArchipelago.ModAssetManager;
 using static DeadCellsArchipelago.RoomManager;
+using static DeadCellsArchipelago.ItemQueue;
 using Newtonsoft.Json;
 using System.Text.Json;
+using Serilog;
+using Hashlink.Virtuals;
+using ModCore.Storage;
 
 namespace DeadCellsArchipelago {
     public static class MainMenuManager
@@ -24,16 +28,42 @@ namespace DeadCellsArchipelago {
         public static int loadDataInPlayMenu = 0;
         public static bool isOnMenu = false;
         public static Text? apVersion = null;
-        public static string lastCompatibleApworld = "0.1.4";
+        public static string lastCompatibleApworld = "0.1.7";
         public static double screenScale;
         public static bool newConnection = true;
+        public static bool syncGlobalData = true;
+        public static string? oldText = null;
+        public static double textPixelScale = -1;
+        public static double textBaseScale;
 
-        public static void OnMainMenu(Hook_TitleScreen.orig_mainMenu orig, TitleScreen self)
+        public static void InitializeMainMenuHooks()
         {
+            Log.Information("[AP] Loading Main Menu Hooks...");
+            
+            Hook_TitleScreen.mainMenu += OnMainMenu;
+            Hook_TitleScreen.onResize += OnOnResize;
+            Hook_TitleScreen.playMenu += OnPlayMenu;
+            Hook_Main.launchGame += OnLaunchGame;
+            Hook_LeaderboardPanel.set_visible += OnSetVisible;
+
+            Log.Information("[AP] Main Menu Hooks loaded");
+        }
+
+        private static void OnMainMenu(Hook_TitleScreen.orig_mainMenu orig, TitleScreen self)
+        {
+            oldText = null;
             screenScale = dc.libs.Process.Class.CUSTOM_STAGE_WIDTH / 1920.0;
 
             self.news.hidden = true;
             self.news.updateVisible();
+
+            if (textPixelScale == -1)
+            {
+                double scale = 1;
+                Text temp = new Text(apMenuContainer, false, false, new Ref<double>(ref scale), null, null);
+                textPixelScale = temp.get_pixelScale();
+                textBaseScale = temp.scaleX;
+            }
 
             if (!isOnMenu)
             {
@@ -95,25 +125,25 @@ namespace DeadCellsArchipelago {
 
             int index = 0;
             if (connectionStatus == null) {
-                double scale = 1;
+                double scale = 3/textPixelScale;
                 connectionStatus = new Text(apMenuContainer, false, false, new Ref<double>(ref scale), null, null)
                 {
                     x = 10,
                     y = 10+40*index,
-                    scaleX = 1,
-                    scaleY = 1
+                    scaleX = textBaseScale * scale,
+                    scaleY = textBaseScale * scale
                 };
                 index++;
 
                 if (ARCHIPELAGO == null || ARCHIPELAGO.isConnected == false)
                 {
                     connectionStatus.set_text("Not Connected".AsHaxeString());
-                    connectionStatus.set_textColor(16711680);
+                    connectionStatus.set_textColor((int) APColor.Red);
                 }
                 else
                 {
                     connectionStatus.set_text("Connected".AsHaxeString());
-                    connectionStatus.set_textColor(2883371);
+                    connectionStatus.set_textColor((int) APColor.Green);
                     SetApworldVersion();
                 }
 
@@ -121,19 +151,19 @@ namespace DeadCellsArchipelago {
 
 
             if (serverIp == null) {
-                double scale = 1;
+                double scale = 3/textPixelScale;
                 Text serverIpTag = new Text(apMenuContainer, false, false, new Ref<double>(ref scale), null, null)
                 {
                     y = 10+40*index,
-                    scaleX = 1,
-                    scaleY = 1
+                    scaleX = textBaseScale * scale,
+                    scaleY = textBaseScale * scale
                 };
                 index++;
 
                 serverIpTag.set_text("Address:".AsHaxeString());
-                serverIpTag.x = ((113-4)*menuScale - serverIpTag.textWidth) /2;
+                CenterX((113-4)*menuScale, serverIpTag);
 
-                serverIpTag.set_textColor(16777215);
+                serverIpTag.set_textColor((int) APColor.White);
 
 
                 UIBox bgServerIp = UIBox.Class.drawBoxMain(270*screenScale, 1, 4, 3, 0, null);
@@ -151,13 +181,15 @@ namespace DeadCellsArchipelago {
                     x = 18+6,
                     y = 2+40*index,
                     inputWidth = 284,
+                    scaleX = textBaseScale * scale,
+                    scaleY = textBaseScale * scale,
                     onMove = (e) =>
                     {
-                        serverIp?.set_textColor(16776960);
+                        serverIp?.set_textColor((int) APColor.Yellow);
                     },
                     onOut = (e) =>
                     {
-                        serverIp?.set_textColor(16777215);
+                        serverIp?.set_textColor((int) APColor.White);
                     }
                 };
                 index++;
@@ -165,19 +197,19 @@ namespace DeadCellsArchipelago {
 
 
             if (slotName == null) {
-                double scale = 1;
+                double scale = 3/textPixelScale;
                 Text slotNameTag = new Text(apMenuContainer, false, false, new Ref<double>(ref scale), null, null)
                 {
                     y = 10+40*index,
-                    scaleX = 1,
-                    scaleY = 1
+                    scaleX = textBaseScale * scale,
+                    scaleY = textBaseScale * scale
                 };
                 index++;
 
                 slotNameTag.set_text("Slot:".AsHaxeString());
-                slotNameTag.x = ((113-4)*menuScale - slotNameTag.textWidth) /2;
+                CenterX((113-4)*menuScale, slotNameTag);
 
-                slotNameTag.set_textColor(16777215);
+                slotNameTag.set_textColor((int) APColor.White);
 
 
                 UIBox bgSlotName = UIBox.Class.drawBoxMain(270*screenScale, 1, 4, 3, 0, null);
@@ -195,13 +227,15 @@ namespace DeadCellsArchipelago {
                     x = 18+6,
                     y = 2+40*index,
                     inputWidth = 284,
+                    scaleX = textBaseScale * scale,
+                    scaleY = textBaseScale * scale,
                     onMove = (e) =>
                     {
-                        slotName?.set_textColor(16776960);
+                        slotName?.set_textColor((int) APColor.Yellow);
                     },
                     onOut = (e) =>
                     {
-                        slotName?.set_textColor(16777215);
+                        slotName?.set_textColor((int) APColor.White);
                     }
                 };
                 index++;
@@ -210,19 +244,19 @@ namespace DeadCellsArchipelago {
 
 
             if (password == null) {
-                double scale = 1;
+                double scale = 3/textPixelScale;
                 Text passwordTag = new Text(apMenuContainer, false, false, new Ref<double>(ref scale), null, null)
                 {
                     y = 10+40*index,
-                    scaleX = 1,
-                    scaleY = 1
+                    scaleX = textBaseScale * scale,
+                    scaleY = textBaseScale * scale
                 };
                 index++;
 
                 passwordTag.set_text("Password:".AsHaxeString());
-                passwordTag.x = ((113-4)*menuScale - passwordTag.textWidth) /2;
+                CenterX((113-4)*menuScale, passwordTag);
 
-                passwordTag.set_textColor(16777215);
+                passwordTag.set_textColor((int) APColor.White);
 
                 UIBox bgPassword = UIBox.Class.drawBoxMain(270.0*screenScale, 1.0, 4, 3, 0, null);
                 bgPassword.x = 18;
@@ -239,30 +273,32 @@ namespace DeadCellsArchipelago {
                     x = 18+6,
                     y = 2+40*index,
                     inputWidth = 284,
+                    scaleX = textBaseScale * scale,
+                    scaleY = textBaseScale * scale,
                     onMove = (e) =>
                     {
-                        password?.set_textColor(16776960);
+                        password?.set_textColor((int) APColor.Yellow);
                     },
                     onOut = (e) =>
                     {
-                        password?.set_textColor(16777215);
+                        password?.set_textColor((int) APColor.White);
                     }
                 };
                 index++;
             }
 
             if (connectButton == null) {
-                double scale = 1;
+                double scale = 3/textPixelScale;
                 connectButton = new Text(apMenuContainer, false, true, new Ref<double>(ref scale), null, null)
                 {
                     y = 40*index,
-                    scaleX = 1,
-                    scaleY = 1
+                    scaleX = textBaseScale * scale,
+                    scaleY = textBaseScale * scale
                 };
                 index++;
                 connectButton.set_text("Connect".AsHaxeString());
-                connectButton.x = ((113-4)*menuScale - connectButton.textWidth) /2;
-                connectButton.set_textColor(16777215);
+                CenterX((113-4)*menuScale, connectButton);
+                connectButton.set_textColor((int) APColor.White);
                 var inter = new dc.h2d.Interactive(
                     connectButton.get_textWidth(),
                     connectButton.get_textHeight(),
@@ -285,29 +321,45 @@ namespace DeadCellsArchipelago {
                         if (archipelago.isConnected)
                         {
                             connectionStatus.set_text("Connected".AsHaxeString());
-                            connectionStatus.set_textColor(2883371);
+                            connectionStatus.set_textColor((int) APColor.Green);
                             ARCHIPELAGO = archipelago;
                             SetApworldVersion();
-                            
+
                             if (SAVED_DATA != null)
                             {
-                                ARCHIPELAGO.SyncAll();
+                                if (SAVED_DATA.archipelagoSeed == "" || SAVED_DATA.archipelagoSeed == ARCHIPELAGO.session!.RoomState.Seed)
+                                {
+                                    ARCHIPELAGO.SyncAll();
+                                    SAVED_DATA.InitValues(ARCHIPELAGO.session!.RoomState.Seed);
+                                    LoadGlobalData();
+                                }
+                                else
+                                {
+                                    ClearQueues();
+                                    connectionStatus.set_text("Seed not Matching".AsHaxeString());
+                                    connectionStatus.set_textColor((int) APColor.Red);
+                                    archipelago.Disconnect();
+                                    apVersion?.set_visible(false);
+                                }
                             }
                         }
                         else
                         {
+                            ClearQueues();
                             connectionStatus.set_text("Failed to Connect".AsHaxeString());
-                            connectionStatus.set_textColor(16711680);
+                            connectionStatus.set_textColor((int) APColor.Red);
                             archipelago.Disconnect();
+                            apVersion?.set_visible(false);
                         }
+                        CalculatePlayButton(self);
                     },
                     onMove = (e) =>
                     {
-                        connectButton.set_textColor(16776960);
+                        connectButton.set_textColor((int) APColor.Yellow);
                     },
                     onOut = (e) =>
                     {
-                        connectButton.set_textColor(16777215);
+                        connectButton.set_textColor((int) APColor.White);
                     }
                 };
             }
@@ -315,9 +367,11 @@ namespace DeadCellsArchipelago {
             SetValueFields();
 
             orig(self);
+
+            CalculatePlayButton(self);
         }
 
-        public static void OnOnResize(Hook_TitleScreen.orig_onResize orig, TitleScreen self)
+        private static void OnOnResize(Hook_TitleScreen.orig_onResize orig, TitleScreen self)
         {
             orig(self);
             if (apMenuContainer != null)
@@ -327,8 +381,9 @@ namespace DeadCellsArchipelago {
             }
         }
 
-        public static void OnPlayMenu(Hook_TitleScreen.orig_playMenu orig, TitleScreen self)
+        private static void OnPlayMenu(Hook_TitleScreen.orig_playMenu orig, TitleScreen self)
         {
+            oldText = null;
             loadDataInPlayMenu = 1;
             orig(self);
             if(loadDataInPlayMenu != 0) loadDataInPlayMenu = 2;
@@ -336,7 +391,7 @@ namespace DeadCellsArchipelago {
             self.news.updateVisible();
         }
 
-        public static void OnLaunchGame(Hook_Main.orig_launchGame orig, Main self, LaunchMode mode, bool? tpause, double? fadeOutS)
+        private static void OnLaunchGame(Hook_Main.orig_launchGame orig, Main self, LaunchMode mode, bool? tpause, double? fadeOutS)
         {
             screenBitmap = null;
             apMenuContainer = null;
@@ -374,7 +429,7 @@ namespace DeadCellsArchipelago {
 
         public static string GetConfFilePath()
         {
-            return Path.Combine(AppContext.BaseDirectory, "..", "..", "mods", "DeadCellsArchipelago", "data", "conf.json");
+            return Path.Combine(GetSaveFolder(), "conf.json");
         }
 
         public static ConfData GetConfData()
@@ -399,7 +454,7 @@ namespace DeadCellsArchipelago {
             File.WriteAllText(GetConfFilePath(), json);
         }
 
-        public static bool OnSetVisible(Hook_LeaderboardPanel.orig_set_visible orig, LeaderboardPanel self, bool v)
+        private static bool OnSetVisible(Hook_LeaderboardPanel.orig_set_visible orig, LeaderboardPanel self, bool v)
         {
             return false;
         }
@@ -407,6 +462,7 @@ namespace DeadCellsArchipelago {
         private static void ResetGameData()
         {
             SAVED_DATA = null;
+            USER = null;
             bossRuneGivenSinceLaunch = 0;
             ProgressionItemGivenSinceLaunch = [];
             fillerItemGivenSinceLaunch = [];
@@ -414,32 +470,34 @@ namespace DeadCellsArchipelago {
             resetOnNextPrisonStart = false;
             levelMapChallenge = null;
             newConnection = true;
+            syncGlobalData = true;
         }
 
         private static void SetApworldVersion()
         {
             if (ARCHIPELAGO == null) return;
             if (apVersion == null) {
-                double scale = 1;
+                double scale = 3/textPixelScale;
                 apVersion = new Text(apMenuContainer, false, false, new Ref<double>(ref scale), null, null)
                 {
                     y = 10,
-                    scaleX = 1,
-                    scaleY = 1
+                    scaleX = textBaseScale * scale,
+                    scaleY = textBaseScale * scale
                 };
             }
 
             apVersion.set_text($"Apworld: {ARCHIPELAGO.version}".AsHaxeString());
-            apVersion.x = ((113-4)*3) - apVersion.textWidth;
-            apVersion.posChanged = true;
+            Right((113-4)*3, apVersion);
             if (TooOldApworld())
-                apVersion.set_textColor(16711680);
+                apVersion.set_textColor((int) APColor.Red);
 
             else if (FutureApworld())
-                apVersion.set_textColor(16752934);
+                apVersion.set_textColor((int) APColor.Orange);
 
             else
-                apVersion.set_textColor(2883371);
+                apVersion.set_textColor((int) APColor.Green);
+
+            apVersion.set_visible(true);
         }
 
         public static int Compare(string a, string b)
@@ -492,13 +550,45 @@ namespace DeadCellsArchipelago {
         public static string? GetModVersion()
         {
                 var json = File.ReadAllText(GetModInfoFilePath());
-                using JsonDocument document = JsonDocument.Parse(json);
+                JsonDocument document = JsonDocument.Parse(json);
                 return document.RootElement.GetProperty("version").GetString();
         }
 
         public static string GetModInfoFilePath()
         {
-            return Path.Combine(AppContext.BaseDirectory, "..", "..", "mods", "DeadCellsArchipelago", "modinfo.json");
+            return Path.Combine(GetBaseFolder(), "modinfo.json");
+        }
+
+        public static bool CanPlay()
+        {
+            var savePath = GetSaveFilePath((int) Main.Class.ME.options.curSlot!);
+
+            if(ARCHIPELAGO != null && ARCHIPELAGO.isConnected && TooOldApworld()) return false;
+            if (ARCHIPELAGO == null || !ARCHIPELAGO.isConnected) return File.Exists(savePath);
+            if (!File.Exists(savePath)) return true;
+
+            JsonDocument document = JsonDocument.Parse(File.ReadAllText(savePath));
+            return document.RootElement.GetProperty("archipelagoSeed").GetString() == ARCHIPELAGO.session!.RoomState.Seed;
+        }
+
+        public static void CalculatePlayButton(TitleScreen self)
+        {
+            virtual_cb_help_inter_isEnable_t_<bool> menuItem = self.menuItems.getDyn(0).ToVirtual<virtual_cb_help_inter_isEnable_t_<bool>>();
+            if (CanPlay())
+            {
+                if (oldText != null) menuItem.t.set_text(oldText.AsHaxeString());
+                menuItem.t.set_textColor((int) APColor.White);
+                menuItem.isEnable = true;
+            }
+            else
+            {
+                oldText ??= menuItem.t.text.ToString();
+                if (ARCHIPELAGO == null || !ARCHIPELAGO.isConnected) menuItem.t.set_text($"{oldText} (not connected)".AsHaxeString());
+                else if (TooOldApworld()) menuItem.t.set_text($"{oldText} (incompatible apworld)".AsHaxeString());
+                else menuItem.t.set_text($"{oldText} (seed not matching)".AsHaxeString());
+                menuItem.t.set_textColor((int) APColor.Gray);
+                menuItem.isEnable = false;
+            }
         }
     }
 }

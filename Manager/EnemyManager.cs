@@ -1,15 +1,55 @@
-using dc.en;
+using dc;
 using dc.level;
+using dc.tool;
 using HaxeProxy.Runtime;
 using ModCore.Utilities;
+using Serilog;
 using static DeadCellsArchipelago.ItemManager;
 using static DeadCellsArchipelago.RuneManager;
+using static DeadCellsArchipelago.BossManager;
+using static DeadCellsArchipelago.MirrorManager;
+using static DeadCellsArchipelago.Translator;
+using dc.hl.types;
 
 namespace DeadCellsArchipelago {
     public static class EnemyManager
     {
         public static bool changeNextCallDmgTier = false;
         public static bool changeNextCallLifeTier = false;
+        public static int blueprintsGenerated;
+
+        public static void InitializeEnemyHooks()
+        {
+            Log.Information("[AP] Loading Enemy Hooks...");
+
+            dc.en.Hook_Mob.onDie += OnOnDie;
+            Hook_LootGen.generateLootOnMobs += OnGenerateLootOnMobs;
+            Hook_MobsGen.getLifeTier += OnGetLifeTier;
+            Hook_MobsGen.getDmgTier += OnGetDmgTier;
+            Hook_UserStats.getKilledMobCount += OnGetKilledMobCount;
+            dc.en.Hook_Mob.addToLoot += OnAddToLoot;
+            Hook_MobsGen.hasRequiredDepth += OnHasRequiredDepth;
+            
+            Log.Information("[AP] Enemy Hooks loaded");
+        }
+
+        private static void OnOnDie(dc.en.Hook_Mob.orig_onDie orig, dc.en.Mob self)
+        {
+            orig(self);
+
+            int randomNumber = new Random().Next(1, 1001);
+            if (randomNumber == 1)
+            {
+                DropItemToPlayer("TimeDistorsion");
+            }
+
+            if (GLOBAL_DATA!.enemySanity && IdToNameKeyExist($"E_{self._infos.id}") && !SAVED_DATA!.IsCheckSent($"E_{self._infos.id}"))
+            {
+                SendEnemyCheck($"E_{self._infos.id}") ;
+            }
+
+            EnemyKilled(self._infos.id.ToString());
+        }
 
         public static void SpawnMobOnPlayer(string id, bool elite, bool anger)
         {
@@ -49,7 +89,7 @@ namespace DeadCellsArchipelago {
             }
         }
 
-        public static void OnGenerateLootOnMobs(dc.level.Hook_LootGen.orig_generateLootOnMobs orig, dc.level.LootGen self)
+        private static void OnGenerateLootOnMobs(Hook_LootGen.orig_generateLootOnMobs orig, LootGen self)
         {
             useOriginalHasPermanentItem = false;
             orig(self);
@@ -76,16 +116,53 @@ namespace DeadCellsArchipelago {
             return 10;
         }
 
-        public static int OnGetLifeTier(Hook_MobsGen.orig_getLifeTier orig, MobsGen self, LevelMap map, Room room, int levelMaxDist)
+        private static int OnGetLifeTier(Hook_MobsGen.orig_getLifeTier orig, MobsGen self, LevelMap map, Room room, int levelMaxDist)
         {
             if (changeNextCallLifeTier) return orig(self, map, room, levelMaxDist) + GetDailyLife();
             return orig(self, map, room, levelMaxDist);
         }
 
-        public static int OnGetDmgTier(Hook_MobsGen.orig_getDmgTier orig, MobsGen self, LevelMap map, Room room, int levelMaxDist)
+        private static int OnGetDmgTier(Hook_MobsGen.orig_getDmgTier orig, MobsGen self, LevelMap map, Room room, int levelMaxDist)
         {
             if (changeNextCallDmgTier) return orig(self, map, room, levelMaxDist) + GetDailyDmg();
             return orig(self, map, room, levelMaxDist);
+        }
+
+        private static int OnGetKilledMobCount(Hook_UserStats.orig_getKilledMobCount orig, UserStats self, dc.String mk)
+        {
+            if (IsBossHead(mk.ToString()) && GLOBAL_DATA != null)
+            {
+                if (!GLOBAL_DATA.BossHeadKilled.ContainsKey(mk.ToString())) GLOBAL_DATA.BossHeadKilled[mk.ToString()] = 0;
+                return GLOBAL_DATA.BossHeadKilled[mk.ToString()];
+            }
+
+            return orig(self, mk);
+        }
+
+        private static void OnAddToLoot(dc.en.Hook_Mob.orig_addToLoot orig, dc.en.Mob self, LootType k, Ref<bool> isFlawlessLoot)
+        {
+            if (k is LootType.Blueprint) blueprintsGenerated++;
+            orig(self, k, isFlawlessLoot);
+        }
+
+        private static bool OnHasRequiredDepth(Hook_MobsGen.orig_hasRequiredDepth orig, MobsGen self, int levelDepth, ArrayDyn depthList)
+        {
+            if (levelDepth == 1)
+                levelDepth = Data.Class.level.byId.get(USER!.game.data.bankEntranceLevel).worldDepth +1;
+
+            return orig(self, levelDepth, depthList);
+        }
+
+        public static void SendEnemyCheck(string enemyId)
+        {
+            if (ARCHIPELAGO != null)
+            {
+                ARCHIPELAGO.SendCheck(enemyId);
+            }
+            else
+            {
+                SAVED_DATA?.SaveCheckSent(enemyId);
+            }
         }
     }
 }

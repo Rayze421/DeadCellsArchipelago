@@ -129,20 +129,24 @@ namespace DeadCellsArchipelago
             return pendingEnergyLink.Count == 0;
         }
 
-        public static void DoEveryLinks()
+        public static void DoEveryGameLinks()
         {
             DoDeathHealthLink();
             DoHealthLinkInQueue();
             DoHealthCurseLinkInQueue();
             DoTrapLinkInQueue();
             DoDamageLinkInQueue();
+        }
+
+        public static void DoEveryMenuLinks()
+        {
             DoEnergyLinkInQueue();
         }
 
         public static void LoadLinks()
         {
             if (HERO == null) return;
-            if (ARCHIPELAGO != null && ARCHIPELAGO.healthLinkManager != null)
+            if (ARCHIPELAGO != null && ARCHIPELAGO.isConnected && ARCHIPELAGO.healthLinkManager != null)
             {
                 List<int> healthValues = ARCHIPELAGO.healthLinkManager.GetHealthStorage();
                 UpdateHeroHealthLink(healthValues[0], healthValues[1]);

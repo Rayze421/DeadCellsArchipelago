@@ -1,23 +1,33 @@
 using dc.h2d.col;
 using dc.hxd;
 using HaxeProxy.Runtime;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
+using StbImageSharp;
 using Serilog;
 using dc.ui.hud;
+using dc.ui;
+using static DeadCellsArchipelago.ModAssetManager;
+using static DeadCellsArchipelago.MainMenuManager;
 
 namespace DeadCellsArchipelago {
     public static class ImageManager
     {
         public static bool stopTryingToConvertRgbaToRgba = false;
 
+        public static void InitializeImageHooks()
+        {
+            Log.Information("[AP] Loading Image Hooks...");
+            
+            Hook_Pixels.convert += OnConvert;
+
+            Log.Information("[AP] Image Hooks loaded");
+        }
+
         public static dc.h2d.Tile LoadTileFromPng(string path)
         {
-            using var image = Image.Load<Rgba32>(path);
+            using var stream = System.IO.File.OpenRead(path);
+            var image = ImageResult.FromStream(stream, ColorComponents.RedGreenBlueAlpha);
             int w = image.Width, h = image.Height;
-
-            byte[] pixelBytes = new byte[w * h * 4];
-            image.CopyPixelDataTo(pixelBytes);
+            byte[] pixelBytes = image.Data;
 
             var hxPixelBytes = ToHaxeBytes(pixelBytes);
 
@@ -39,7 +49,7 @@ namespace DeadCellsArchipelago {
             return hxBytes;
         }
 
-        public static void OnConvert(Hook_Pixels.orig_convert orig, Pixels self, PixelFormat target)
+        private static void OnConvert(Hook_Pixels.orig_convert orig, Pixels self, PixelFormat target)
         {
             if(stopTryingToConvertRgbaToRgba)
             {
@@ -51,7 +61,7 @@ namespace DeadCellsArchipelago {
 
         public static string GetResPath(string name)
         {
-            return Path.Combine(AppContext.BaseDirectory, "..", "..", "mods", "DeadCellsArchipelago", "res", name);
+            return Path.Combine(GetBaseFolder(), "res", name);
         }
 
         public static dc.h3d.Vector ColorVectorRGBA(double r, double g, double b, double A)
@@ -79,12 +89,44 @@ namespace DeadCellsArchipelago {
             child.posChanged = true;
         }
 
+        public static void Right(int widthParent, dc.h2d.Object child)
+        {
+            Bounds boundsChild = child.getSize(new Bounds());
+            child.x = widthParent - boundsChild.xMax;
+            child.posChanged = true;
+        }
+
         public static void CenterY(dc.h2d.Object parent, dc.h2d.Object child)
         {
             Bounds boundsParent = parent.getSize(new Bounds());
             Bounds boundsChild = child.getSize(new Bounds());
             if (parent is Skill) child.y = ((boundsParent.yMax*((Skill) parent).get_pixelScale()) - boundsChild.yMax) /2;
             else child.y = (boundsParent.yMax - boundsChild.yMax) /2;
+            child.posChanged = true;
+        }
+
+        public static void CenterYTextTo(dc.h2d.Object parent, Text text, int textHeight)
+        {
+            Bounds boundsParent = parent.getSize(new Bounds());
+            text.y = parent.y + ((boundsParent.yMax - textHeight) /2);
+            text.posChanged = true;
+        }
+
+        public static void FullCenterX(dc.h2d.Object parent, dc.h2d.Object child)
+        {
+            Bounds boundsParent = parent.getSize(new Bounds());
+            Bounds boundsChild = child.getSize(new Bounds());
+
+            child.x = parent.x + (boundsParent.xMax - boundsChild.xMax) /2 /screenScale;
+            child.posChanged = true;
+        }
+
+        public static void FullCenterY(dc.h2d.Object parent, dc.h2d.Object child)
+        {
+            Bounds boundsParent = parent.getSize(new Bounds());
+            Bounds boundsChild = child.getSize(new Bounds());
+
+            child.y = parent.y + (boundsParent.yMax - boundsChild.yMax) /2 /screenScale;
             child.posChanged = true;
         }
     }

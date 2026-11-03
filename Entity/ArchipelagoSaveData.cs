@@ -1,29 +1,45 @@
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
+using static DeadCellsArchipelago.ModAssetManager;
+using static DeadCellsArchipelago.ItemManager;
+using dc.haxe;
+
 namespace DeadCellsArchipelago {
     public class ArchipelagoSaveData
     {
         public HashSet<string> SentChecks { get; set; } = [];
-        public Dictionary<string, string> OfflineChecks { get; set; } = [];
         public HashSet<string> ReceivedItem { get; set; } = [];
         public HashSet<string> BaseItemUnlocked { get; set; } = [];
         public Dictionary<string, int> ReceivedProgressionItem { get; set; } = [];
         public Dictionary<string, int> ReceivedFillerItem { get; set; } = [];
         public Dictionary<string, int> GivenFillerItem { get; set; } = [];
         public bool isDoingChallenge = false;
-        public int bscLevelToWin = 4;
         public int numberOfPokebombUse = 1;
         public string currentLevelId = "PrisonStart";
+        public int lastLevelDepthSeen = 0;
+        public string archipelagoSeed = "";
+        public bool hasDoneBank = false;
+        public int doubleUpsTaken = 0;
+        public int tripleUpsTaken = 0;
+        public int quarterUpsBC3Taken = 0;
+        public int quarterUpsBC4Taken = 0;
+
+        public void InitValues(string seed)
+        {
+            if (archipelagoSeed != "") return;
+            archipelagoSeed = seed;
+
+            foreach(string scroll in GetUpScrolls())
+            {
+                ReceivedFillerItem[scroll] = 0;
+                GivenFillerItem[scroll] = 0;
+            }
+        }
 
         public void SaveCheckSent(string checkName)
         {
             SentChecks.Add(checkName);
-        }
-
-        public void SaveOfflineCheck(string internalId, string locationName)
-        {
-            OfflineChecks[internalId] = locationName;
         }
 
         public void SaveItemReceived(string itemName)
@@ -74,7 +90,7 @@ namespace DeadCellsArchipelago {
 
         public bool IsCheckSent(string checkName)
         {
-            return SentChecks.Contains(checkName) || OfflineChecks.ContainsKey(checkName);
+            return SentChecks.Contains(checkName);
         }
 
         public bool IsItemReceived(string itemName)
@@ -144,6 +160,11 @@ namespace DeadCellsArchipelago {
         public void AppendToSentChecksJson(string value, int slot)
         {
             var savePath = GetSaveFilePath(slot);
+            if (!File.Exists(savePath))
+            {
+                var saveJson = JsonConvert.SerializeObject(SAVED_DATA, Formatting.Indented);
+                File.WriteAllText(savePath, saveJson);
+            }
             var json = File.ReadAllText(savePath);
             var jObject = JObject.Parse(json);
 
@@ -155,42 +176,79 @@ namespace DeadCellsArchipelago {
             File.WriteAllText(savePath, jObject.ToString(Formatting.Indented));
         }
 
-        public void RemoveFromOfflineChecksJson(string value, int slot)
+        public int CountItemSend()
         {
-            var savePath = GetSaveFilePath(slot);
-            var json = File.ReadAllText(savePath);
-            var jObject = JObject.Parse(json);
+            if(!itemList.Any()) InitLists();
 
-            var dict = (JObject?)jObject["OfflineChecks"];
-
-            if (dict?.Property(value) != null)
+            int count = 0;
+            foreach (string check in SentChecks)
             {
-                dict.Property(value)!.Remove();
+                if (itemList.Contains(check) || perkList.Contains(check) || outfitList.Contains(check)) count ++;
             }
-
-            File.WriteAllText(savePath, jObject.ToString(Formatting.Indented));
+            return count;
         }
 
-        private string GetSaveFilePath(int slot)
+        public int CountOutfitSend()
         {
-            string saveDir = Path.Combine(AppContext.BaseDirectory, "..", "..", "mods", "DeadCellsArchipelago", "data");
-            
-            Directory.CreateDirectory(saveDir);
-            return Path.Combine(saveDir, $"archipelagoUserId_{slot}.json");
+            if(!outfitList.Any()) InitLists();
+
+            int count = 0;
+            foreach (string check in SentChecks)
+            {
+                if (outfitList.Contains(check)) count ++;
+            }
+            return count;
         }
 
-        public int NumberOfBossRuneReceived()
+        public int CountReceivedStemCell()
         {
             int res = 0;
             foreach (string item in ReceivedItem)
             {
                 if (item.Length >= 8 && "BossRune" == item[..8])
                 {
-                    res ++;
+                    res++;
                 }
             }
 
             return res;
+        }
+
+        public List<string> RemainingAspects()
+        {
+            List<string> all = Aspects();
+            List<string> res = [];
+            foreach (string aspect in all)
+            {
+                if (!IsCheckSent(aspect)) res.Add(aspect);
+            }
+
+            return res;
+        }
+
+        public void ResetUps()
+        {
+            doubleUpsTaken = 0;
+            tripleUpsTaken = 0;
+            quarterUpsBC3Taken = 0;
+            quarterUpsBC4Taken = 0;
+        }
+
+        public void GiveAspectsCheck()
+        {
+            List<string> all = Aspects();
+            foreach (string aspect in all)
+            {
+                SaveCheckSent(aspect);
+            }
+        }
+
+        private List<string> Aspects()
+        {
+            return [
+                "ASP_BloodDrinker", "ASP_Stomper", "ASP_Berzerker", "ASP_GottaGoFast", "ASP_Tinker", "ASP_Menagerie", "ASP_Grenadier", "ASP_Superconductor",
+                "ASP_Assassin", "ASP_Damned", "ASP_Shatter", "ASP_ToxinLover", "ASP_Firestarter"
+            ];
         }
     }
 }

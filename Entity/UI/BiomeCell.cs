@@ -3,10 +3,14 @@ using dc.h2d;
 using dc.h2d.col;
 using HaxeProxy.Runtime;
 using ModCore.Utilities;
+using dc.ui.icon;
 using Serilog;
 
 using static DeadCellsArchipelago.ImageManager;
 using static DeadCellsArchipelago.PauseMenuManager;
+using static DeadCellsArchipelago.MainMenuManager;
+using static DeadCellsArchipelago.TrackerData;
+using static DeadCellsArchipelago.ItemManager;
 
 namespace DeadCellsArchipelago {
     public class BiomeCell
@@ -65,11 +69,11 @@ namespace DeadCellsArchipelago {
 
             Bounds boundsLevel = bitmap.getSize(new Bounds());
 
-            double scaleText = 1;
+            double scaleText = 3/textPixelScale;
             text = new dc.ui.Text(bitmap, true, false, new Ref<double>(ref scaleText), null, null)
             {
-                scaleX = 1,
-                scaleY = 1
+                scaleX = textBaseScale * scaleText,
+                scaleY = textBaseScale * scaleText
             };
 
             string keyT;
@@ -87,8 +91,10 @@ namespace DeadCellsArchipelago {
             }
 
             text.set_text($"{data[keyT].Count-data[keyR].Count}/{data[keyT].Count} ".AsHaxeString());
-            if(data[keyR].Count == 0) text.set_textColor(16776960);
-            text.x = boundsLevel.xMax - text.get_textWidth() -10;
+            if(data[keyR].Count == 0) text.set_textColor((int) APColor.Yellow);
+            else if(!HasCheckAvailable()) text.set_textColor((int) APColor.Gray);
+            Right((int) boundsLevel.xMax, text);
+            text.x -= 10;
             text.y = 10;
             int frame = 0;
             double XY = 0;
@@ -107,12 +113,11 @@ namespace DeadCellsArchipelago {
             {
                 visible = false,
                 scaleX = 2,
-                scaleY = 2
+                scaleY = 2,
+                x = 10,
+                y = 10,
+                posChanged = true
             };
-            Bounds boundsLock = bLock.getSize(new Bounds());
-            bLock.x = (boundsLevel.xMax - boundsLock.xMax)/2;
-            bLock.y = (boundsLevel.yMax - boundsLock.yMax)/2;
-            bLock.posChanged = true;
             
             
             Tile highlightTile = Assets.Class.ui.getTile("worldMapFrameDefault".AsHaxeString(), new Ref<int>(ref frame), new Ref<double>(ref XY), new Ref<double>(ref XY), null);
@@ -124,8 +129,6 @@ namespace DeadCellsArchipelago {
                 scaleX = 3.81,
                 scaleY = 3.6
             };
-
-            
         }
 
         public void Highlight()
@@ -150,13 +153,92 @@ namespace DeadCellsArchipelago {
         public void SetPopUpTracker()
         {
             if(popUpTracker == null) return;
-            showPopUp = true;
             
             UpdateTopPopUp();
 
             popUpTracker.scrollerItems?.RemoveAllContent();
             popUpTracker.scrollerItems?.flow?.y = 0;
             popUpTracker.scrollerItems?.flow?.posChanged = true;
+        }
+
+        public void SetIcons(List<List<string>> lines)
+        {
+            foreach(List<string> line in lines)
+            {
+                if(line.Count == 1 && GetBiomesId().Contains(line[0])) return;
+            }
+
+            lines = lines.Where((list, i)
+                => !lines.Where((other, j) => i != j)
+                    .Any(other => IsSubset(other, list))).ToList();
+
+            Bounds boundsLevel = bitmap.getSize(new Bounds());
+
+            Flow globalFlow = new Flow(bitmap);
+            globalFlow.set_isVertical(true);
+            globalFlow.set_multiline(true);
+            globalFlow.set_verticalSpacing(12);
+            globalFlow.set_horizontalAlign(new FlowAlign.Middle());
+
+            foreach(List<string> line in lines)
+            {
+                Flow flow = new Flow(globalFlow);
+                flow.set_horizontalSpacing(4);
+                flow.set_verticalAlign(new FlowAlign.Middle());
+                
+                foreach(string item in line)
+                {
+                    if(GetBiomesId().Contains(item)) continue;
+
+                    if (item[..2] == "B_") _ = new Bitmap(Assets.Class.levelLogos.getLevelLogo(item[2..].AsHaxeString()), flow) {scaleX=0.2, scaleY=0.2};
+                    else if (item[..5] == "Boss_")
+                    {
+                        Icon icon = Icon.Class.createMobIcon(item[5..].AsHaxeString(), flow);
+                        icon.scaleX=0.5;
+                        icon.scaleY=0.5;
+                    }
+                    else if (item == "Progressive Stem Cell") _ = Icon.Class.createItemIcon("BossRune1".AsHaxeString(), flow);
+                    else _ = Icon.Class.createItemIcon(item.AsHaxeString(), flow);
+                }
+            }
+
+            Bounds boundsGlobalFlow = globalFlow.getSize(new Bounds());
+            globalFlow.x = (boundsLevel.xMax - boundsGlobalFlow.xMax)/2;
+            globalFlow.y = (boundsLevel.yMax - boundsGlobalFlow.yMax)/2;
+            fade.visible = true;
+        }
+
+        public bool HasCheckAvailable()
+        {
+            foreach(KeyValuePair<string, HashSet<string>> toChecks in data)
+            {
+                if (toChecks.Key[0] == 'T' || toChecks.Key[^1] == 'T' ||
+                    (toChecks.Key[^1] != 'R' && (toChecks.Key[^1] - '0') > SAVED_DATA!.CountReceivedStemCell())) continue;
+                foreach(string toCheck in toChecks.Value)
+                {
+                    if (ItemsData[toCheck].accessible) return true;
+                }
+            }
+
+            return false;
+        }
+
+        public static bool IsSubset(List<string> smaller, List<string> bigger)
+        {
+            var counts = bigger
+                .GroupBy(x => x)
+                .ToDictionary(g => g.Key, g => g.Count());
+
+            foreach (var item in smaller.GroupBy(x => x))
+            {
+                if (!counts.TryGetValue(item.Key, out var count) ||
+                    count < item.Count())
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
     }
 }

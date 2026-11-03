@@ -1,8 +1,6 @@
 using static DeadCellsArchipelago.ItemManager;
 using static DeadCellsArchipelago.PokeManager;
-using static DeadCellsArchipelago.ArchipelagoManager;
 using dc.en;
-using Serilog;
 using ModCore.Utilities;
 using HaxeProxy.Runtime;
 using dc.ui;
@@ -11,6 +9,7 @@ using dc.hxd.res;
 using dc.tool;
 using dc.tool._Cooldown;
 using dc.tool.atk;
+using Serilog;
 
 namespace DeadCellsArchipelago {
     public static class HeroManager
@@ -24,25 +23,44 @@ namespace DeadCellsArchipelago {
         public static bool trapChallengeStartEntered = false;
         public static bool trapChallengeCurseReceived = false;
         public static bool shouldGiveItemsNewRun = false;
-        public static bool isInTraining = false;
         public static bool originalCurse = true;
         public static bool controlsInverted = false;
+        public static bool giveItemStartRichterMode = false;
+        public static bool newHeroInit = false;
 
-        public static void OnHeroDie(Hook_Hero.orig_onDie orig, Hero self)
+        public static void InitializeHeroHooks()
+        {
+            Log.Information("[AP] Loading Hero Hooks...");
+
+            Hook__Confirmation.__constructor__ += OnRestart;
+            Hook_Hero.init += OnHeroInit;
+            Hook_Hero.onDie += OnHeroDie;
+            Hook_Hero.addCells += OnAddCells;
+            Hook_Hero.substractCells += OnSubstractCells;
+            Hook_Controller.bind += OnBind;
+            Hook_Hero.hudInitItems += OnHudInitItems;
+            Hook_Hero.onDamage += OnHeroOnDamage;
+            Hook_Hero.heal += OnHeroHeal;
+            Hook_Hero.reduceCurse += OnHeroReduceCurse;
+            Hook_Hero.curse += OnHeroCurse;
+
+            Log.Information("[AP] Hero Hooks loaded");
+        }
+
+        private static void OnHeroDie(Hook_Hero.orig_onDie orig, Hero self)
         {
             heroJustDead = true;
-            Log.Warning("=== It's a death ==="); //test for reset and complete run (I want to do it on reset but not on complete), and what happend when he quit
             orig(self);
             heroJustDead = false;
             aspectsToIter = 0;
-            if(ARCHIPELAGO != null && ARCHIPELAGO.deathLinkManager != null && !deathLinkReceived)
+            if(ARCHIPELAGO != null && ARCHIPELAGO.isConnected && ARCHIPELAGO.deathLinkManager != null && !deathLinkReceived)
             {
                 ARCHIPELAGO.deathLinkManager.SendDeathLink();
             }
             ResetDataNewRun();
         }
 
-        public static void OnRestart(Hook__Confirmation.orig___constructor__ orig, Confirmation arg1, Process from, dc.String str, HlAction onValidate, HlAction onCancel, dc.String validateStr, dc.String cancelStr, Sound validSfx)
+        private static void OnRestart(Hook__Confirmation.orig___constructor__ orig, Confirmation arg1, Process from, dc.String str, HlAction onValidate, HlAction onCancel, dc.String validateStr, dc.String cancelStr, Sound validSfx)
         {
             if(from is DefaultPause)
             {
@@ -51,7 +69,6 @@ namespace DeadCellsArchipelago {
                 var originalOnValidate = onValidate;
 
                 onValidate = () => {
-                    isInTraining = false;
                     resetOnNextPrisonStart = true;
                     originalOnValidate.Invoke();
                 };
@@ -61,24 +78,28 @@ namespace DeadCellsArchipelago {
 
         public static void ResetDataNewRun()
         {
-            if(SAVED_DATA != null)
+            if(SAVED_DATA != null && GLOBAL_DATA != null)
             {
                 SAVED_DATA.currentLevelId = "PrisonStart";
+                SAVED_DATA.lastLevelDepthSeen = 0;
                 SAVED_DATA.isDoingChallenge = false;
+                SAVED_DATA.ResetUps();
                 if (USER != null) SAVED_DATA.numberOfPokebombUse = USER.bossRuneActivated+1;
+                SAVED_DATA.hasDoneBank = false;
                 trapChallenge = false;
                 trapChallengeStartEntered = false;
                 trapChallengeCurseReceived = false;
                 shouldGiveItemsNewRun = true;
+                GLOBAL_DATA.currentCells = 0;
+                GLOBAL_DATA.SaveGlobalSaveJson();
             }
         }
 
-        public static void OnHeroInit(Hook_Hero.orig_init orig, Hero self)
+        private static void OnHeroInit(Hook_Hero.orig_init orig, Hero self)
         {
             orig(self);
             HERO = self;
-            
-            Log.Information("=== Hero initialized ! ===");
+            newHeroInit = true;
         }
 
         public static void InitSwitchControls()
@@ -183,13 +204,22 @@ namespace DeadCellsArchipelago {
             }
         }
 
-        public static void OnAddCells(Hook_Hero.orig_addCells orig, Hero self, int v, Ref<bool> noStats)
+        private static void OnAddCells(Hook_Hero.orig_addCells orig, Hero self, int v, Ref<bool> noStats)
         {
             v *= 4;
             orig(self, v, noStats);
+            GLOBAL_DATA?.currentCells = self.cells;
+            GLOBAL_DATA?.SaveGlobalSaveJson();
         }
 
-        public static void OnBind(Hook_Controller.orig_bind orig, Controller self, int k, int? padKeyA, int? padKeyB, int? padKeyC, int? keyboardKey, int? alternate1, int? alternate2, bool? forceBindings_normal)
+        private static void OnSubstractCells(Hook_Hero.orig_substractCells orig, Hero self, int v, Ref<bool> noStats)
+        {
+            orig(self, v, noStats);
+            GLOBAL_DATA?.currentCells = self.cells;
+            GLOBAL_DATA?.SaveGlobalSaveJson();
+        }
+
+        private static void OnBind(Hook_Controller.orig_bind orig, Controller self, int k, int? padKeyA, int? padKeyB, int? padKeyC, int? keyboardKey, int? alternate1, int? alternate2, bool? forceBindings_normal)
         {
             if (forceBindings_normal == false)
             {
@@ -210,27 +240,27 @@ namespace DeadCellsArchipelago {
             orig(self, k, padKeyA, padKeyB, padKeyC, keyboardKey, alternate1, alternate2, forceBindings_normal);
         }
 
-        public static void OnHudInitItems(Hook_Hero.orig_hudInitItems orig, Hero self)
+        private static void OnHudInitItems(Hook_Hero.orig_hudInitItems orig, Hero self)
         {
             orig(self);
             ResetFrontPokebomb();
         }
 
-        public static void OnHeroOnDamage(Hook_Hero.orig_onDamage orig, Hero self, AttackData a)
+        private static void OnHeroOnDamage(Hook_Hero.orig_onDamage orig, Hero self, AttackData a)
         {
             orig(self, a);
-            if (ARCHIPELAGO != null && ARCHIPELAGO.healthLinkManager != null) ARCHIPELAGO.healthLinkManager.UpdateHealthStorage(HERO!.life, HERO.maxLife);
-            if (ARCHIPELAGO != null && ARCHIPELAGO.damageLinkManager != null)
+            if (ARCHIPELAGO != null && ARCHIPELAGO.isConnected && ARCHIPELAGO.healthLinkManager != null) ARCHIPELAGO.healthLinkManager.UpdateHealthStorage(HERO!.life, HERO.maxLife);
+            if (ARCHIPELAGO != null && ARCHIPELAGO.isConnected && ARCHIPELAGO.damageLinkManager != null)
             {
                 float percentHpLost = a.finalDmg / (float) HERO!.maxLife * 100f;
                 ARCHIPELAGO.damageLinkManager.OnPlayerDamaged(percentHpLost);
             }
         }
 
-        public static void OnHeroHeal(Hook_Hero.orig_heal orig, Hero self, int v)
+        private static void OnHeroHeal(Hook_Hero.orig_heal orig, Hero self, int v)
         {
             orig(self, v);
-            if (ARCHIPELAGO != null && ARCHIPELAGO.healthLinkManager != null) ARCHIPELAGO.healthLinkManager.UpdateHealthStorage(HERO!.life, HERO.maxLife);
+            if (ARCHIPELAGO != null && ARCHIPELAGO.isConnected && ARCHIPELAGO.healthLinkManager != null) ARCHIPELAGO.healthLinkManager.UpdateHealthStorage(HERO!.life, HERO.maxLife);
         }
 
         public static void UpdateHeroHealthLink(int otherCurrentHealth, int otherMaxHealth)
@@ -247,7 +277,7 @@ namespace DeadCellsArchipelago {
             else HERO.life -= (int)(HERO.maxLife * (percentage / 100.0));
         }
 
-        public static void OnHeroReduceCurse(Hook_Hero.orig_reduceCurse orig, Hero self, int n)
+        private static void OnHeroReduceCurse(Hook_Hero.orig_reduceCurse orig, Hero self, int n)
         {
             bool oneMore = false;
             if (!originalCurse && HERO!.curseCounter == 0)
@@ -258,14 +288,14 @@ namespace DeadCellsArchipelago {
                 oneMore = true;
             }
             orig(self, n);
-            if (ARCHIPELAGO != null && ARCHIPELAGO.healthLinkManager != null && ARCHIPELAGO.healthLinkManager.shareCurses && originalCurse) ARCHIPELAGO.healthLinkManager.UpdateCurseStorage(HERO!.curseCounter);
+            if (ARCHIPELAGO != null && ARCHIPELAGO.isConnected && ARCHIPELAGO.healthLinkManager != null && ARCHIPELAGO.healthLinkManager.shareCurses && originalCurse) ARCHIPELAGO.healthLinkManager.UpdateCurseStorage(HERO!.curseCounter);
             if (oneMore) HERO!.reduceCurse(1);
         }
 
-        public static void OnHeroCurse(Hook_Hero.orig_curse orig, Hero self, int count, dc.String reason, Ref<bool> hidePopup, Ref<bool> useAltSound)
+        private static void OnHeroCurse(Hook_Hero.orig_curse orig, Hero self, int count, dc.String reason, Ref<bool> hidePopup, Ref<bool> useAltSound)
         {
             orig(self, count, reason, hidePopup, useAltSound);
-            if (ARCHIPELAGO != null && ARCHIPELAGO.healthLinkManager != null && ARCHIPELAGO.healthLinkManager.shareCurses && originalCurse) ARCHIPELAGO.healthLinkManager.UpdateCurseStorage(HERO!.curseCounter);
+            if (ARCHIPELAGO != null && ARCHIPELAGO.isConnected && ARCHIPELAGO.healthLinkManager != null && ARCHIPELAGO.healthLinkManager.shareCurses && originalCurse) ARCHIPELAGO.healthLinkManager.UpdateCurseStorage(HERO!.curseCounter);
         }
 
         public static void UpdateHeroHealthCurseLink(int curseValue)
@@ -281,6 +311,28 @@ namespace DeadCellsArchipelago {
             if (HERO == null) return;
             bool noStats = false;
             HERO.substractCells(-cellsValue, new Ref<bool>(ref noStats));
+        }
+
+        public static void SendNewAspect()
+        {
+            if (SAVED_DATA!.CountSentAspect() < 13)
+            {
+                List<string> aspects = SAVED_DATA!.RemainingAspects();
+                SendItemWithoutBlueprintCheck(aspects[new Random().Next(0, aspects.Count)]);
+            }
+        }
+
+        public static void ClearInventoryOnWWarp(string warpFrom, string warpTo)
+        {
+            if (warpFrom == warpTo && warpFrom == "PrisonCourtyard")
+                HERO!.inventory.removeAll("CourtyardKey".AsHaxeString());
+            
+            else if ((HERO!.inventory.countItemKind("CourtyardKey".AsHaxeString()) == 3 ||
+                (HERO!.inventory.countItemKind("CourtyardKey".AsHaxeString()) == 2 && HERO!.inventory.countItemKind("ConvertedKey".AsHaxeString()) == 1)) &&
+                USER!.bossRuneActivated < 3 && SAVED_DATA!.IsItemReceived("BeholderPit"))
+                HERO!.inventory.removeOne("CourtyardKey".AsHaxeString());
+
+            HERO.hudInitItems();
         }
     }
 }

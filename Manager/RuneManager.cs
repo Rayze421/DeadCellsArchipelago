@@ -3,7 +3,6 @@ using dc.en;
 using dc.en.inter;
 using dc.h2d;
 using dc.hl.types;
-using dc.libs.heaps.slib;
 using dc.tool;
 using dc.ui;
 using Hashlink.Virtuals;
@@ -18,7 +17,20 @@ namespace DeadCellsArchipelago {
     {
         public static bool useOriginalHasPermanentItem { get; set;} = true;
 
-        public static void OnApplyItemPickEffect(Hook_Hero.orig_applyItemPickEffect orig, Hero self, Entity from, InventItem i)
+        public static void InitializeRuneHooks()
+        {
+            Log.Information("[AP] Loading Rune Hooks...");
+            
+            Hook_Hero.applyItemPickEffect += OnApplyItemPickEffect;
+            Hook_ItemMetaManager.hasPermanentItem += ReallyHasPermanentItem;
+            Hook_Throne.nextScene += OnNextScene;
+            Hook_ItemMetaManager.addPermanentItem += OnAddPermanentItem;
+            Hook__RewardPopup.__constructor__ += OnRewardPopup;
+
+            Log.Information("[AP] Rune Hooks loaded");
+        }
+
+        private static void OnApplyItemPickEffect(Hook_Hero.orig_applyItemPickEffect orig, Hero self, Entity from, InventItem i)
         {   //called each time the player take any item not blueprint
             //Log.Warning($"=== pick effect on {i._itemData.id} {i._itemData.name} ===");
             bool noStats = false;
@@ -33,6 +45,9 @@ namespace DeadCellsArchipelago {
                 case "WallJumpKey":
                 case "HomKey":
                 case "ExploKey":
+                case "TrainingUnlock":
+                case "RichterDashKey":
+                case "RichterUppercutKey":
                     SendRuneCheck(i._itemData.id.ToString());
                     break;
                 case "BossRune1":
@@ -43,6 +58,7 @@ namespace DeadCellsArchipelago {
                     SendBscCheck(i._itemData.id.ToString());
                     break;
                 case "ShipwreckKey":
+                case "CavernKey":
                     SendItemWithoutBlueprintCheck(i._itemData.id.ToString());
                     break;
                 case "APGold":
@@ -72,6 +88,20 @@ namespace DeadCellsArchipelago {
                         y = 10
                     };
                     break;
+                case "AnyUp":
+                    SAVED_DATA!.tripleUpsTaken++;
+                    orig(self, from, i);
+                    break;
+                case "BTUp":
+                case "BSUp":
+                case "TSUp":
+                    SAVED_DATA!.doubleUpsTaken++;
+                    orig(self, from, i);
+                    break;
+                case "QuarterUp":
+                    SAVED_DATA!.quarterUpsBC3Taken++;
+                    orig(self, from, i);
+                    break;
                 default:
                     orig(self, from, i);
                     break;
@@ -85,7 +115,7 @@ namespace DeadCellsArchipelago {
                 if (itemName == "LadderKey")
                 {
                     ArrayObj? array = USER.game.curLevel?.entitiesByClass?.get(35400); //35400 is the internal id for VineLadder
-                    if(array != null)
+                    if (array != null)
                     {
                         for (int i = 0; i < array.length; i++)
                         {
@@ -97,7 +127,7 @@ namespace DeadCellsArchipelago {
                 else if (itemName == "TeleportKey")
                 {
                     ArrayObj? array = USER.game.curLevel?.entitiesByClass?.get(23651); //23651 is the internal id for RedTeleporter
-                    if(array != null)
+                    if (array != null)
                     {
                         for (int i = 0; i < array.length; i++)
                         {
@@ -109,7 +139,7 @@ namespace DeadCellsArchipelago {
                 else if (itemName == "BreakableGroundKey")
                 {
                     ArrayObj? array = USER.game.curLevel?.entitiesByClass?.get(32866); //32866 is the internal id for BreakableGround
-                    if(array != null)
+                    if (array != null)
                     {
                         for (int i = 0; i < array.length; i++)
                         {
@@ -125,15 +155,15 @@ namespace DeadCellsArchipelago {
         {
             if (ARCHIPELAGO != null)
             {
-                ARCHIPELAGO.SendCheck(runeId, runeId, "Rune:");
+                ARCHIPELAGO.SendCheck(runeId);
             }
             else
             {
-                SAVED_DATA?.SaveOfflineCheck(runeId, runeId);
+                SAVED_DATA?.SaveCheckSent(runeId);
             }
         }
 
-        public static bool ReallyHasPermanentItem(Hook_ItemMetaManager.orig_hasPermanentItem orig, ItemMetaManager self, dc.String k)
+        private static bool ReallyHasPermanentItem(Hook_ItemMetaManager.orig_hasPermanentItem orig, ItemMetaManager self, dc.String k)
         {
             /*if(k.ToString() != "WallJumpKey" && k.ToString() != "BackpackUnlock" && k.ToString() != "ExploKey")
             {
@@ -150,24 +180,24 @@ namespace DeadCellsArchipelago {
         {
             if (ARCHIPELAGO != null)
             {
-                ARCHIPELAGO.SendCheck(bscId, bscId, "BSC:");
+                ARCHIPELAGO.SendCheck(bscId);
             }
             else
             {
-                SAVED_DATA?.SaveOfflineCheck(bscId, bscId);
+                SAVED_DATA?.SaveCheckSent(bscId);
             }
         }
 
-        public static void OnNextScene(Hook_Throne.orig_nextScene orig, Throne self, Hero by)
+        private static void OnNextScene(Hook_Throne.orig_nextScene orig, Throne self, Hero by)
         { //for HomKey
             useOriginalHasPermanentItem = false;
             orig(self, by);
             useOriginalHasPermanentItem = true;
         }
 
-        public static bool OnAddPermanentItem(Hook_ItemMetaManager.orig_addPermanentItem orig, ItemMetaManager self, dc.String k)
+        private static bool OnAddPermanentItem(Hook_ItemMetaManager.orig_addPermanentItem orig, ItemMetaManager self, dc.String k)
         { //for HomKey
-            if(useOriginalHasPermanentItem)
+            if (useOriginalHasPermanentItem)
             {
                 return orig(self, k);
             }
@@ -175,16 +205,11 @@ namespace DeadCellsArchipelago {
             return false;
         }
 
-        public static void OnRewardPopup(Hook__RewardPopup.orig___constructor__ orig, RewardPopup arg1, virtual_ambiantDesc_castCD_cellCost_commonProps_dlc_droppable_gameplayDesc_group_icon_id_legendAffixes_moneyCost_name_props_synergy_tags_tier1_tier2_ item, HlAction onValidate, Ref<bool> isMetaItem)
+        private static void OnRewardPopup(Hook__RewardPopup.orig___constructor__ orig, RewardPopup arg1, virtual_ambiantDesc_castCD_cellCost_commonProps_dlc_droppable_gameplayDesc_group_icon_id_legendAffixes_moneyCost_name_props_synergy_tags_tier1_tier2_ item, HlAction onValidate, Ref<bool> isMetaItem)
         {
-            if (item.id.ToString() == "BossRushUnlock")
-            {
-                SendRuneCheck("BossRushUnlock");
-                orig(arg1, item, onValidate, isMetaItem);
-            } else
-            {
-                orig(arg1, item, onValidate, isMetaItem);
-            }
+            if (item.id.ToString() == "BossRushUnlock") SendRuneCheck("BossRushUnlock");
+            else if (item.id.ToString() == "BankUnlock") SendRuneCheck("BankUnlock");
+            orig(arg1, item, onValidate, isMetaItem);
         }
     }
 }

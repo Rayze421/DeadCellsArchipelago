@@ -4,40 +4,39 @@ using dc;
 using dc.cine;
 using dc.en;
 using dc.en.inter;
-using dc.hl.types;
-using dc.hxd;
-using dc.level;
-using dc.pr;
 using dc.tool;
 using dc.ui;
-using dc.ui.hud;
 using HaxeProxy.Runtime;
 using ModCore.Utilities;
 using Serilog;
 using static dc.tool.InventItemKind;
-
 using static DeadCellsArchipelago.EnemyManager;
 using static DeadCellsArchipelago.HeroManager;
 using static DeadCellsArchipelago.RoomManager;
 using static DeadCellsArchipelago.BlueprintManager;
 using static DeadCellsArchipelago.PokeManager;
-using static DeadCellsArchipelago.TrapLinkManager;
+using dc.pr;
 
 namespace DeadCellsArchipelago {
     public static class ItemManager
     {
         public static Hero? HERO { get; set; }
         public static ArchipelagoSaveData? SAVED_DATA { get; set; } = null;
+        public static GlobalData? GLOBAL_DATA { get; set; } = null;
         public static ArchipelagoManager? ARCHIPELAGO { get; set; }
         public static User? USER { get; set; }
         public static bool useOriginalUnlockItem { get; set; } = false;
         public static bool useOriginalRevealItem { get; set; } = false;
         public static bool removeCollectorBaseFilterAndLock { get; set; } = false;
+        public static bool countGreenHoleHead = false;
         public static string currentFilterFor { get; set; } = "";
         public static bool heroJustDead = false;
         public static int aspectsToIter = 0;
+        public static List<string> itemList = [];
         public static List<string> dropableList = [];
         public static List<string> cosmeticsList = [];
+        public static List<string> perkList = [];
+        public static List<string> outfitList = [];
         public static List<string> headList = [];
         public static int bossRuneGivenSinceLaunch = 0;
         public static Dictionary<string, int> ProgressionItemGivenSinceLaunch { get; set; } = [];
@@ -45,6 +44,28 @@ namespace DeadCellsArchipelago {
         public static List<string> History = [];
         public static bool disableTrapOnEndBoss = false;
         public static bool useModdedHasUnlock = false;
+        public static bool useModdedHasUnlockKingDefault = false;
+        public static int headsForHeads = -1;
+
+        public static void InitializeItemHooks()
+        {
+            Log.Information("[AP] Loading Item Hooks...");
+
+            Hook_ItemMetaManager.revealAllBaseItems += ReallyRevealAllBaseItems;
+            Hook_Hero.pickItem += OnPickItem;
+            Hook_ItemMetaManager.unlockItem += OnUnlockItem;
+            Hook_ItemMetaManager.revealItem += OnRevealItem;
+            Hook_ItemMetaManager.canInvestOnItem += OnCanInvestOnItem;
+            Hook_CollectorPanel.userFilter += OnUserFilter;
+            Hook_ItemMetaManager.countUnlockedItems += OnCountUnlockedItems;
+            Hook_ItemMetaManager.investOnItemProgress += OnInvestOnItemProgress;
+            Hook_ItemMetaManager.f_investOn += OnF_investOn;
+            Hook_ItemMetaManager.hasUnlockedItem += OnHasUnlockedItem;
+            Hook_HiddenTrigger.trigger += OnHiddenTrigger;
+            Hook_ForgeLegendary.onDispose += OnOnDisposeForgeLegendary;
+            
+            Log.Information("[AP] Item Hooks loaded");
+        }
 
         public static void InitLists()
         {
@@ -56,13 +77,25 @@ namespace DeadCellsArchipelago {
                 {
                     group = int.Parse(match.Groups[1].Value);
                 }
+                if(group == 0 || group == 1 || group == 3 || group == 4 || group == 5 || group == 6)
+                {
+                    itemList.Add(item.id.ToString());
+                }
                 if(group == 10 || group == 11)
                 {
                     dropableList.Add(item.id.ToString());
                 }
+                if(group == 12)
+                {
+                    perkList.Add(item.id.ToString());
+                }
                 if(group == 13 || group == 14)
                 {
                     cosmeticsList.Add(item.id.ToString());
+                }
+                if(group == 13)
+                {
+                    outfitList.Add(item.id.ToString());
                 }
                 if(group == 14)
                 {
@@ -79,70 +112,44 @@ namespace DeadCellsArchipelago {
         //Same for using Weapon or Actives without the said uses implemented.
         public static void DropItemToPlayer(string itemName)
         {
-            if (HERO != null) {
-                try
-                {
-                    InventItem? inventItem = CreateInventItemById(itemName);
+            if (HERO == null) return;
 
-                    if (inventItem != null) {
-                        Log.Information($"=== Item {itemName} Created ===");
-                        bool inArmoryValue = false;
-                        ItemDrop itemDrop = new ItemDrop(
-                            HERO._level,
-                            HERO.cx,
-                            HERO.cy,
-                            inventItem,
-                            true,
-                            new Ref<bool>(ref inArmoryValue)
-                        );
+            InventItem? inventItem = CreateInventItemById(itemName);
 
-                        itemDrop.init();
-                        itemDrop.onDropAsLoot();
-                        itemDrop.dx = HERO.dx;
-                        
-                        Log.Information("=== Item Successfully Dropped ! ===");
-                    } else
-                    {
-                        Log.Error($"=== Item {itemName} could not be created ===");
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Log.Error($"=== Error: {ex.Message} ===");
-                    Log.Error($"Stack trace: {ex.StackTrace}");
-                }
-            }
-            else
+            if (inventItem != null)
             {
-                Log.Error("=== Cannot log inventory, hero is null ===");
+                Log.Information($"[AP] Item {itemName} Created");
+                bool inArmoryValue = false;
+                ItemDrop itemDrop = new ItemDrop(
+                    HERO._level,
+                    HERO.cx,
+                    HERO.cy,
+                    inventItem,
+                    true,
+                    new Ref<bool>(ref inArmoryValue)
+                );
+
+                itemDrop.init();
+                itemDrop.onDropAsLoot();
+                itemDrop.dx = HERO.dx;
+                
+                Log.Information("[AP] Item Successfully Dropped !");
             }
+            else Log.Error($"[AP] Item {itemName} could not be created");
         }
 
         public static void GiveItemToPlayer(string itemName)
         {
-            if (HERO != null) {
-                try
-                {
-                    InventItem? inventItem = CreateInventItemById(itemName);
+            if (HERO == null) return;
 
-                    if (inventItem != null) {
-                        Log.Information($"=== Item {itemName} Created ===");
-                        HERO.inventory.add(inventItem);
-                    } else
-                    {
-                        Log.Error($"=== Item {itemName} could not be created ===");
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Log.Error($"=== Error: {ex.Message} ===");
-                    Log.Error($"Stack trace: {ex.StackTrace}");
-                }
-            }
-            else
+            InventItem? inventItem = CreateInventItemById(itemName);
+
+            if (inventItem != null)
             {
-                Log.Error("=== Cannot log inventory, hero is null ===");
+                Log.Information($"[AP] Item {itemName} Created");
+                HERO.inventory.add(inventItem);
             }
+            else Log.Error($"[AP] Item {itemName} could not be created"); 
         }
 
         public static int? GetGroupItem(string itemName)
@@ -166,7 +173,7 @@ namespace DeadCellsArchipelago {
             }
             if (group == -1)
             {
-                Log.Error($"=== Item with id : {itemName} doesn't exist ===");
+                Log.Error($"[AP] Item with id : {itemName} doesn't exist");
                 return null;
             }
             return group;
@@ -239,35 +246,32 @@ namespace DeadCellsArchipelago {
             return inventItem;
         }
 
+        //for debug purpose, log player inventory
         public static void LogInventory()
         {
-            if(HERO != null) {
-                Log.Information("=== Read all inventory ===");
-                if (HERO.inventory.items.length > 0)
+            if(HERO == null) return;
+
+            Log.Information("[AP] Read all inventory");
+            if (HERO.inventory.items.length > 0)
+            {
+                var hasNext = true;
+                var i = 0;
+                var item = HERO.inventory.items.getDyn(i);
+                while (hasNext)
                 {
-                    var hasNext = true;
-                    var i = 0;
-                    var item = HERO.inventory.items.getDyn(i);
-                    while (hasNext)
+                    Log.Information($"{i} : {item?.kind} {item?._itemData.id}");
+                    i++;
+                    item = HERO.inventory.items.getDyn(i);
+                    if(item == null)
                     {
-                        Log.Information($"{i} : {item?.kind}");
-                        i++;
-                        item = HERO.inventory.items.getDyn(i);
-                        if(item == null)
-                        {
-                            hasNext = false;
-                        }
+                        hasNext = false;
                     }
                 }
-                Log.Information("=== Inventory end ===");
             }
-            else
-            {
-                Log.Error("=== Cannot log inventory, hero is null ===");
-            }
+            Log.Information("[AP] Inventory end");
         }
 
-        public static void ReallyRevealAllBaseItems(Hook_ItemMetaManager.orig_revealAllBaseItems orig, ItemMetaManager self)
+        private static void ReallyRevealAllBaseItems(Hook_ItemMetaManager.orig_revealAllBaseItems orig, ItemMetaManager self)
         {
             //leaving this blank remove base items in collector's shop (upgrade, weapons and skills)
         }
@@ -275,117 +279,129 @@ namespace DeadCellsArchipelago {
         //the boolean returned here is for saving or not the item in local data in item received
         public static bool GiveItemFromArchipelago(string itemName, string LogName)
         {
-            if (SAVED_DATA == null) Log.Error($"--- saved data at null");
-            if (USER == null) {Log.Error($"--- USER at null"); return false;}
-            if (USER.itemMeta == null) Log.Error($"--- item meta at null");
+            if (SAVED_DATA == null) Log.Error($"[AP] saved data at null");
+            if (USER == null) {Log.Error($"[AP] USER at null"); return false;}
+            if (USER.itemMeta == null) {Log.Error($"[AP] item meta at null"); return false;}
 
-            if (USER.itemMeta != null) {
-                if(IsItemProgressive(itemName))
+            if(IsItemProgressive(itemName))
+            {
+                string? unlockedName = HandleProgressive(itemName);
+                if (unlockedName != null)
                 {
-                    string? unlockedName = HandleProgressive(itemName);
-                    if (unlockedName != null)
+                    UnlockBlueprint(unlockedName);
+                    LogItem(unlockedName);
+                    AddToHistory(LogName);
+                }
+                return false;
+            }
+
+            switch (itemName)
+            {
+                case "LadderKey":
+                case "TeleportKey":
+                case "ScoringKey":
+                case "CustomKey":
+                case "BreakableGroundKey":
+                case "WallJumpKey":
+                case "HomKey":
+                case "ExploKey":
+                case "TrainingUnlock":
+                    USER.itemMeta.addPermanentItem(itemName.AsHaxeString());
+                    GiveItemToPlayer(itemName);
+                    RuneManager.ActivateMinimapTracking(itemName);
+                    LogItem(itemName);
+                    AddToHistory(LogName);
+                    return true;
+                case "BossRune":
+                    string? unlockedName = HandleBossRune();
+                    if(unlockedName != null)
                     {
-                        UnlockBlueprint(unlockedName);
+                        USER.itemMeta.addPermanentItem(unlockedName.AsHaxeString());
                         LogItem(unlockedName);
                         AddToHistory(LogName);
                     }
                     return false;
-                }
-
-                switch (itemName)
-                {
-                    case "LadderKey":
-                    case "TeleportKey":
-                    case "ScoringKey":
-                    case "CustomKey":
-                    case "BreakableGroundKey":
-                    case "WallJumpKey":
-                    case "HomKey":
-                    case "ExploKey":
-                        USER.itemMeta.addPermanentItem(itemName.AsHaxeString());
-                        GiveItemToPlayer(itemName);
-                        RuneManager.ActivateMinimapTracking(itemName);
-                        LogItem(itemName);
-                        AddToHistory(LogName);
-                        return true;
-                    case "BossRune":
-                        string? unlockedName = HandleBossRune();
-                        if(unlockedName != null)
-                        {
-                            USER.itemMeta.addPermanentItem(unlockedName.AsHaxeString());
-                            LogItem(unlockedName);
-                            AddToHistory(LogName);
-                        }
-                        return false;
-                    case "ShipwreckKey":
-                        GiveItemToPlayer(itemName);
-                        HERO?.hudInitItems();
-                        LogItem(itemName);
-                        AddToHistory(LogName);
-                        return true;
-                    case "BossRushUnlock":
-                        LogItem(itemName);
-                        USER?.story.counters.set("BRUnlockPopUp".AsHaxeString(), 1);
-                        return true;
-                }
-                if (itemName.Length >= 5 && itemName[..5] == "Trap_")
-                {
-                    if(ShouldDropItem(itemName))
-                    {
-                        GiveTrapItem(itemName, true);
-                        AddToHistory(LogName);
-                    }
-                    return false;
-                }
-
-                if(InDropableList(itemName))
-                {
-                    if(ShouldDropItem(itemName))
-                    {
-                        LogItem(itemName);
-                        AddToHistory(LogName);
-                    }
-                    return false;
-                }
-
-                if(IsLevelKey(itemName))
-                {
-                    changeLogDesc = true;
-                    logDesc = LogName;
-                    LogItem("GenericKey");
+                case "ShipwreckKey":
+                case "CavernKey":
+                case "RichterDashKey":
+                case "RichterUppercutKey":
+                    GiveItemToPlayer(itemName);
+                    HERO?.hudInitItems();
+                    LogItem(itemName);
                     AddToHistory(LogName);
                     return true;
-                }
-
-                if(itemName.Length >= 3 && itemName[..3] == "ASP" || InHeadList(itemName))
-                {
+                case "BossRushUnlock":
+                    LogItem(itemName);
+                    AddToHistory(LogName);
+                    USER?.story.counters.set("BRUnlockPopUp".AsHaxeString(), 1);
+                    return true;
+                case "BossRushStatue":
+                    LogItem(itemName);
+                    AddToHistory(LogName);
                     var progress = new ItemProgress(itemName.AsHaxeString());
                     USER.itemMeta.itemProgress.push(progress);
                     UnlockItem(itemName);
-                    USER.itemMeta.getItemProgress(itemName.AsHaxeString()).unlocked = true;
-                    if (IsUnlockedByDefault(itemName) && SAVED_DATA != null)
-                    {
-                        SAVED_DATA.AddBaseItemUnlocked(itemName);
-                    }
-                }
-                else
+                    return true;
+                case "BankUnlock":
+                    LogItem(itemName);
+                    AddToHistory(LogName);
+                    return true;
+            }
+            if (itemName.Length >= 5 && itemName[..5] == "Trap_")
+            {
+                if(ShouldDropItem(itemName))
                 {
-                    UnlockBlueprint(itemName);
+                    GiveTrapItem(itemName, true);
+                    AddToHistory(LogName);
                 }
-                
-                try {
+                return false;
+            }
+
+            if(InDropableList(itemName))
+            {
+                if(ShouldDropItem(itemName))
+                {
                     LogItem(itemName);
                     AddToHistory(LogName);
                 }
-                catch (Exception ex)
-                {
-                    Log.Error($"=== Item {itemName} doesn't exist {ex} ===");
-                    return false;
-                }
-                
+                return false;
+            }
+
+            if(IsLevelKey(itemName))
+            {
+                changeLogDesc = true;
+                logDesc = LogName;
+                LogItem("GenericKey");
+                AddToHistory(LogName);
                 return true;
             }
-            return false;
+
+            if(itemName.Length >= 3 && itemName[..3] == "ASP" || InHeadList(itemName))
+            {
+                var progress = new ItemProgress(itemName.AsHaxeString());
+                USER.itemMeta.itemProgress.push(progress);
+                UnlockItem(itemName);
+                USER.itemMeta.getItemProgress(itemName.AsHaxeString()).unlocked = true;
+                if (IsUnlockedByDefault(itemName) && SAVED_DATA != null)
+                {
+                    SAVED_DATA.AddBaseItemUnlocked(itemName);
+                }
+            }
+            else
+            {
+                UnlockBlueprint(itemName);
+            }
+            
+            try {
+                LogItem(itemName);
+                AddToHistory(LogName);
+            }
+            catch (Exception ex)
+            {
+                Log.Error($"[AP] Item {itemName} doesn't exist {ex}");
+                return false;
+            }
+            return true;
         }
 
         public static void GiveTrapItem(string itemName, bool canSendTrapLinkFromCall)
@@ -429,19 +445,19 @@ namespace DeadCellsArchipelago {
                             }
                             catch (Exception ex)
                             {
-                                Log.Error($"Trap_FlawlessChallenge error : {ex}");
+                                Log.Error($"[AP] Trap_FlawlessChallenge error : {ex}");
                             }
                         }
                         break;
                     default:
-                        Log.Warning("=== Not implemented yet ===");
+                        Log.Warning("[AP] Not implemented yet");
                         break;
                 }
             }
-            if (canSendTrapLinkFromCall && ARCHIPELAGO != null && ARCHIPELAGO.trapLinkManager != null) ARCHIPELAGO.trapLinkManager.SendTrapLink(itemName);
+            if (canSendTrapLinkFromCall && ARCHIPELAGO != null && ARCHIPELAGO.isConnected && ARCHIPELAGO.trapLinkManager != null) ARCHIPELAGO.trapLinkManager.SendTrapLink(itemName);
         }
 
-        public static void OnPickItem(Hook_Hero.orig_pickItem orig, Hero self, Entity from, InventItem i, HlAction<bool> onComplete)
+        private static void OnPickItem(Hook_Hero.orig_pickItem orig, Hero self, Entity from, InventItem i, HlAction<bool> onComplete)
         {
             if (i._itemData.id.ToString() == "Pokebomb" && IsAnySkillPokebomb())
             {
@@ -534,12 +550,12 @@ namespace DeadCellsArchipelago {
         {
             if (SAVED_DATA != null)
             {
-                if (bossRuneGivenSinceLaunch < SAVED_DATA.NumberOfBossRuneReceived())
+                if (bossRuneGivenSinceLaunch < SAVED_DATA.CountReceivedStemCell())
                 {
                     bossRuneGivenSinceLaunch++;
                     return null;
                 }
-                else if (SAVED_DATA.NumberOfBossRuneReceived() < 5)
+                else if (SAVED_DATA.CountReceivedStemCell() < 5)
                 {
                     string? res = null;
                     if (SAVED_DATA.IsItemReceived("BossRune4"))
@@ -621,7 +637,11 @@ namespace DeadCellsArchipelago {
         {
             if(USER != null && USER.game != null)
             {
-                if(USER.game.log == null) Log.Error($"game's log at null");
+                if(USER.game.log == null)
+                {
+                    Log.Error($"[AP] game's log at null");
+                    USER.game.log = new LogManager(Main.Class.ME);
+                }
 
                 showBlueprintLog = true;
                 USER.game.log?.blueprint(itemId.AsHaxeString(), "Always".AsHaxeString(), false, false);
@@ -639,10 +659,10 @@ namespace DeadCellsArchipelago {
             }
         }
 
-        public static bool OnUnlockItem(Hook_ItemMetaManager.orig_unlockItem orig, ItemMetaManager self, dc.String k)//utilisé pour les items comme la poelle 
+        private static bool OnUnlockItem(Hook_ItemMetaManager.orig_unlockItem orig, ItemMetaManager self, dc.String k)
         {
             //Log.Warning($"||| This method was called for {k} in on unlock |||");//to be removed when all unlocked item with this are found
-            if(!useOriginalUnlockItem && (!InCosmeticList(k.ToString()) || (ARCHIPELAGO != null && ARCHIPELAGO.includeCosmetics)))
+            if(!useOriginalUnlockItem && (!InCosmeticList(k.ToString()) || GLOBAL_DATA!.includeCosmetics))
             {
                 SendItemWithoutBlueprintCheck(k.ToString());
                 return false;
@@ -650,9 +670,9 @@ namespace DeadCellsArchipelago {
             return orig(self, k);
         }
 
-        public static bool OnRevealItem(Hook_ItemMetaManager.orig_revealItem orig, ItemMetaManager self, dc.String k, bool showAsNew)
+        private static bool OnRevealItem(Hook_ItemMetaManager.orig_revealItem orig, ItemMetaManager self, dc.String k, bool showAsNew)
         {
-            if(!useOriginalRevealItem && (!InCosmeticList(k.ToString()) || (ARCHIPELAGO != null && ARCHIPELAGO.includeCosmetics)))
+            if(!useOriginalRevealItem && (!InCosmeticList(k.ToString()) || GLOBAL_DATA!.includeCosmetics))
             {
                 SendItemWithoutBlueprintCheck(k.ToString());
                 return false;
@@ -660,7 +680,7 @@ namespace DeadCellsArchipelago {
             return orig(self, k, showAsNew);
         }
 
-        public static bool OnCanInvestOnItem(Hook_ItemMetaManager.orig_canInvestOnItem orig, ItemMetaManager self, dc.String k)
+        private static bool OnCanInvestOnItem(Hook_ItemMetaManager.orig_canInvestOnItem orig, ItemMetaManager self, dc.String k)
         {
             removeCollectorBaseFilterAndLock = true;
             bool res = orig(self, k);
@@ -668,7 +688,7 @@ namespace DeadCellsArchipelago {
             return res;
         }
 
-        public static bool OnUserFilter(Hook_CollectorPanel.orig_userFilter orig, CollectorPanel self, ItemProgress data)
+        private static bool OnUserFilter(Hook_CollectorPanel.orig_userFilter orig, CollectorPanel self, ItemProgress data)
         {
             removeCollectorBaseFilterAndLock = true;
             currentFilterFor = data.itemId.ToString();
@@ -678,12 +698,10 @@ namespace DeadCellsArchipelago {
             return res;
         }
 
-        public static int OnCountUnlockedItems(Hook_ItemMetaManager.orig_countUnlockedItems orig, ItemMetaManager self)
+        private static int OnCountUnlockedItems(Hook_ItemMetaManager.orig_countUnlockedItems orig, ItemMetaManager self)
         {
-            if(removeCollectorBaseFilterAndLock)
-            {
-                return 100;
-            }
+            if(removeCollectorBaseFilterAndLock) return 100;
+            if (countGreenHoleHead && GLOBAL_DATA!.includeCosmetics) return SAVED_DATA!.CountItemSend();
             return orig(self);
         }
 
@@ -691,17 +709,18 @@ namespace DeadCellsArchipelago {
         {
             if (ARCHIPELAGO != null)
             {
-                ARCHIPELAGO.SendCheck(itemId, itemId, "Item:");
+                ARCHIPELAGO.SendCheck(itemId);
             }
             else
             {
-                SAVED_DATA?.SaveOfflineCheck(itemId, itemId);
+                SAVED_DATA?.SaveCheckSent(itemId);
             }
         }
 
-        public static bool OnInvestOnItemProgress(Hook_ItemMetaManager.orig_investOnItemProgress orig, ItemMetaManager self, dc.String k)
+        private static bool OnInvestOnItemProgress(Hook_ItemMetaManager.orig_investOnItemProgress orig, ItemMetaManager self, dc.String k)
         {
             var isUnlocked = orig(self, k);
+            SetItemProgression(self, k, isUnlocked);
             if(isUnlocked && IsUnlockedByDefault(k.ToString()) && SAVED_DATA != null)
             {
                 SAVED_DATA.AddBaseItemUnlocked(k.ToString());
@@ -709,17 +728,35 @@ namespace DeadCellsArchipelago {
             return isUnlocked;
         }
 
-        public static bool OnHasUnlockedItem(Hook_ItemMetaManager.orig_hasUnlockedItem orig, ItemMetaManager self, dc.String k)
+        private static bool OnF_investOn(Hook_ItemMetaManager.orig_f_investOn orig, ItemMetaManager self, int upLevel)
+        {
+            bool res = orig(self, upLevel);
+            SetForgeProgression(self, upLevel);
+            return res;
+        }
+
+        private static bool OnHasUnlockedItem(Hook_ItemMetaManager.orig_hasUnlockedItem orig, ItemMetaManager self, dc.String k)
         {
             if (SAVED_DATA != null)
             {
+                if (useModdedHasUnlockKingDefault && k.ToString() == "KingDefault" && GLOBAL_DATA!.includeCosmetics)
+                {
+                    return SAVED_DATA.IsCheckSent(k.ToString());
+                }
+                if (headsForHeads != -1)
+                {
+                    headsForHeads++;
+                    if (headsForHeads == headList.Count()) headsForHeads = -1;
+                    return SAVED_DATA.IsCheckSent(k.ToString());
+                }
+
                 if (heroJustDead && k.ToString().Length >= 3 && k.ToString()[..3] == "ASP" && aspectsToIter <= 12)//the game use hasUnlockedItem to add aspects in its random give pool
                 {
                     aspectsToIter++;
                     return SAVED_DATA.IsCheckSent(k.ToString());
                 }
 
-                if (useModdedHasUnlock && ARCHIPELAGO != null && (!InCosmeticList(k.ToString()) || ARCHIPELAGO.includeCosmetics))
+                if (useModdedHasUnlock && (!InCosmeticList(k.ToString()) || GLOBAL_DATA!.includeCosmetics))
                 {
                     return SAVED_DATA.IsCheckSent(k.ToString());
                 }
@@ -917,6 +954,7 @@ namespace DeadCellsArchipelago {
                 case "QueenArena":
                 case "PurpleGarden":
                 case "DookuCastle":
+                case "DookuCastleHard":
                 case "DeathArena":
                 case "DookuArena":
                     return true;
@@ -926,10 +964,10 @@ namespace DeadCellsArchipelago {
 
         public static List<string> GetUpScrolls()
         {
-            return ["AnyUp", "BTUp", "BSUp", "TSUp", "AllUp"];
+            return ["AllUp", "AnyUp", "BTUp", "BSUp", "TSUp"];
         }
 
-        public static Dictionary<string, int> BossHeadsCount()
+        public static Dictionary<string, int> NewHeadsCount()
         {
             Dictionary<string, int> res = [];
             res.Add("ConciergeFlame", 8);
@@ -942,20 +980,121 @@ namespace DeadCellsArchipelago {
             res.Add("ServantsMask", 4);
             res.Add("QueenFlame", 2);
             res.Add("CollectorHood", 3);
+            res.Add("GlitchyHeadDeepSpace", 33);
+            res.Add("Pecheur", 38);
             return res;
         }
 
         public static string RandomTrapId()
         {
-            List<string> trap = [
-                "Trap_Curse",
-                "Trap_SpawnElite",
-                "Trap_RemoveGold",
-                "Trap_BreakWeapon",
-                "Trap_InvertControls",
-                "Trap_FlawlessChallenge"
-            ];
-            return trap[new Random().Next(0, trap.Count)];
+            int totalWeight = GLOBAL_DATA!.trapWeights.Values.Sum();
+
+            int roll = new Random().Next(0, totalWeight);
+
+            foreach (KeyValuePair<string, int> trap in GLOBAL_DATA!.trapWeights)
+            {
+                roll -= trap.Value;
+
+                if (roll < 0)
+                    return trap.Key;
+            }
+
+            return GLOBAL_DATA!.trapWeights.Keys.First();
+        }
+
+        private static void OnHiddenTrigger(Hook_HiddenTrigger.orig_trigger orig, HiddenTrigger self, Entity by)
+        {
+            if (SAVED_DATA != null && SAVED_DATA.IsCheckSent("ShipwreckKey")) USER?.story.counters.set("seenStaphyCine".AsHaxeString(), 0);
+            useModdedHasUnlockKingDefault = true;
+            orig(self, by);
+            useModdedHasUnlockKingDefault = false;
+            if (SAVED_DATA != null && SAVED_DATA.IsCheckSent("ShipwreckKey")) USER?.story.counters.set("seenStaphyCine".AsHaxeString(), 1);
+        }
+
+        private static void SetItemProgression(ItemMetaManager self, dc.String itemId, bool isUnlocked)
+        {
+            if (GLOBAL_DATA == null) return;
+            ItemProgress ip = self.getItemProgress(itemId);
+            if (isUnlocked) GLOBAL_DATA.ProgressionItem[itemId.ToString()] = -1;
+            else GLOBAL_DATA.ProgressionItem[itemId.ToString()] = ip.investedCells;
+            GLOBAL_DATA.SaveGlobalSaveJson();
+        }
+
+        private static void SetForgeProgression(ItemMetaManager self, int upLevel)
+        {
+            if (GLOBAL_DATA == null) return;
+            int cells = self.forgeInvestedCells.get(upLevel);
+            GLOBAL_DATA.ProgressionForge[upLevel] = cells;
+        }
+
+        private static void OnOnDisposeForgeLegendary(Hook_ForgeLegendary.orig_onDispose orig, ForgeLegendary self)
+        {
+            orig(self);
+            GLOBAL_DATA!.SaveGlobalSaveJson();
+        }
+
+        public static void SyncGlobalDataToGame()
+        {
+            if (GLOBAL_DATA == null || HERO == null) return;
+
+            AddCells(GLOBAL_DATA.currentCells - HERO.cells);
+
+            ItemMetaManager itemMeta = Game.Class.ME.user.itemMeta;
+            foreach(KeyValuePair<int, int> pf in GLOBAL_DATA.ProgressionForge)
+            {
+                itemMeta.forgeInvestedCells.set(pf.Key, pf.Value);
+            }
+
+            foreach(KeyValuePair<string, int> pi in GLOBAL_DATA.ProgressionItem)
+            {
+                ItemProgress ip = itemMeta.getItemProgress(pi.Key.AsHaxeString());
+                if (pi.Value == -1)
+                {
+                    ip.unlocked = true;
+                    if (IsUnlockedByDefault(pi.Key)) SAVED_DATA!.AddBaseItemUnlocked(pi.Key);
+                }
+                else ip.investedCells = pi.Value;
+            }
+        }
+
+        public static bool IsBankDepthItem(string itemId)
+        {
+            return new[] {
+                "RevengeSword", "P_ColdDmg", "ClusterBomb", "HeavyTurret", "PrisonerDemon", "P_Execute_LowHealth", "P_DmgPlantedArrow", "Katana", "PrisonerKillBill", "SpikedBoots",
+                "CeilTurret", "P_Backpack_Shield", "SismicBlade", "PrisonerAladdin", "Lightning", "LeechBuff", "HookWhip", "P_CDR_locked", "Cannon", "P_DmgSkillRanged", "MarkBow",
+                "PrisonerBison", "Hook", "BumpShield", "PrisonerSylvanian", "MultiKickBoots", "MultiCrossBow", "BulletBlade", "PrisonerHyperlight", "P_DmgNearRanged", "SlowOrb",
+                "SpikeShield", "MagicSalve", "PrisonerShaman", "Guacamelee", "Shockwave", "ExplosiveGrenade", "Crusher", "P_Bleed", "PrisonerCarduus", "Tornado", "P_ScaledHealth",
+                "QuickFists", "P_Health", "BarrelLauncher"
+            }.Any(itemId.Contains);
+        }
+
+        public static ItemDrop DropRandomFillerItemToPlayer(bool wasLegendary)
+        {
+            List<string> classic = ["HugeGem", "SmallMeat", "Map"];
+            List<string> legendary = ["LegendGem", "FlaskRefill", "Pokebomb"];
+            string selectedItem;
+            if (wasLegendary)
+                selectedItem = legendary[new Random().Next(0, legendary.Count)];
+            else
+                selectedItem = classic[new Random().Next(0, classic.Count)];
+
+            InventItem inventItem = CreateInventItemById(selectedItem)!;
+
+            bool inArmoryValue = false;
+            ItemDrop itemDrop = new ItemDrop(
+                HERO!._level,
+                HERO.cx,
+                HERO.cy,
+                inventItem,
+                true,
+                new Ref<bool>(ref inArmoryValue)
+            );
+
+            itemDrop.init();
+            itemDrop.onDropAsLoot();
+            itemDrop.dx = HERO.dx;
+
+            return itemDrop;
         }
     }
 }

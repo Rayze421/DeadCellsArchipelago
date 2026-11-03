@@ -1,11 +1,9 @@
 using dc;
 using dc.h2d;
 using dc.h2d.col;
-using dc.haxe;
 using dc.tool;
 using dc.ui;
 using dc.ui.hud;
-using dc.ui.pause;
 using Hashlink.Virtuals;
 using HaxeProxy.Runtime;
 using ModCore.Utilities;
@@ -13,9 +11,12 @@ using Serilog;
 
 using static DeadCellsArchipelago.ItemManager;
 using static DeadCellsArchipelago.PauseMenuManager;
+using static DeadCellsArchipelago.PokeManager;
+using static DeadCellsArchipelago.MainMenuManager;
+
 
 namespace DeadCellsArchipelago {
-    public class SkillShopSlot
+    public class SkillShopSlot : FocusItem
     {
         public Skill? skill;
         public dc.ui.Text? label;
@@ -56,55 +57,24 @@ namespace DeadCellsArchipelago {
                 {
                     Buy = BuyPokebombCharges;
                     SetPrice(parent, pokebombShopPrice);
-
-                    Skill capturedSkill = skill;
-                    internII = ii;
-                    Bounds boundsSkill = skill.getSize(new Bounds());
-                    inter = new Interactive(boundsSkill.xMax*screenScale, boundsSkill.yMax*screenScale, skill, null)
-                    {
-                        onClick = (e) =>
-                        {
-                            BuyPokebombCharges();
-                        },
-                        onMove = (e) =>
-                        {
-                            Highlight();
-                        },
-                        onOut = (e) =>
-                        {
-                            StopHighlight();
-                        }
-                    };
                 }
                 else if (!HasAffix(ii, "Colorless"))
                 {
                     Buy = BuyColorless;
                     SetPrice(parent, colorlessShopPrice);
-
-                    Skill capturedSkill = skill;
-                    internII = ii;
-                    Bounds boundsSkill = skill.getSize(new Bounds());
-                    inter = new Interactive(boundsSkill.xMax*screenScale, boundsSkill.yMax*screenScale, skill, null)
-                    {
-                        onClick = (e) =>
-                        {
-                            BuyColorless();
-                        },
-                        onMove = (e) =>
-                        {
-                            Highlight();
-                        },
-                        onOut = (e) =>
-                        {
-                            StopHighlight();
-                        }
-                    };
                 }
                 else if (!HasAffix(ii, "Legendary"))
                 {
                     Buy = BuyLegendary;
                     SetPrice(parent, legendaryShopPrice);
+                }
+                else
+                {
+                    SetNoPrice(parent);
+                }
 
+                if (label!.text.ToString() != "-")
+                {
                     Skill capturedSkill = skill;
                     internII = ii;
                     Bounds boundsSkill = skill.getSize(new Bounds());
@@ -112,21 +82,13 @@ namespace DeadCellsArchipelago {
                     {
                         onClick = (e) =>
                         {
-                            BuyLegendary();
+                            Act();
                         },
                         onMove = (e) =>
                         {
-                            Highlight();
-                        },
-                        onOut = (e) =>
-                        {
-                            StopHighlight();
+                            focusManager!.ChangeFocusCursor(this);
                         }
                     };
-                }
-                else
-                {
-                    SetNoPrice(parent);
                 }
             }
             else
@@ -175,16 +137,16 @@ namespace DeadCellsArchipelago {
             label?.remove();
 
             Bounds boundsSkill = skill.getSize(new Bounds());
-            double scale = 1;
+            double scale = 3/textPixelScale;
             label = new dc.ui.Text(parent, false, false, new Ref<double>(ref scale), null, null)
             {
                 y = boundsSkill.yMax + skill.y,
-                    scaleX = 1,
-                    scaleY = 1
+                scaleX = textBaseScale * scale,
+                scaleY = textBaseScale * scale
             };
             label.set_text("-".AsHaxeString());
             label.x = ((boundsSkill.xMax - label.get_textWidth()) /2) + skill.x;
-            label.set_textColor(16777215);
+            label.set_textColor((int) APColor.White);
         }
 
         internal void SetPrice(dc.h2d.Object parent, int number)
@@ -195,13 +157,13 @@ namespace DeadCellsArchipelago {
             label?.remove();
 
             Bounds boundsSkill = skill.getSize(new Bounds());
-            double scale = 1;
+            double scale = 3/textPixelScale;
             label = new dc.ui.Text(parent, false, false, new Ref<double>(ref scale), null, null)
             {
-                scaleX = 1,
-                scaleY = 1
+                scaleX = textBaseScale * scale,
+                scaleY = textBaseScale * scale
             };
-            label.set_text($" {number}".AsHaxeString());
+            label.set_text($" {RealShopPrice(number)}".AsHaxeString());
             label.set_textColor(dc.ui.Text.Class.COLORS.get("CE".AsHaxeString()));
 
 
@@ -221,18 +183,23 @@ namespace DeadCellsArchipelago {
             label.x = boundsCell.xMax + cellBitmap.x;
         }
 
-        public void Highlight()
+        public override void Highlight()
         {
             if (label == null) return;
-            if (label.text.ToString() == "-") label.set_textColor(16776960);
-            else if (label.textColor != 16711680) label.set_textColor(47103);
+            if (label.text.ToString() == "-") label.set_textColor((int) APColor.Yellow);
+            else if (label.textColor != (int) APColor.Red) label.set_textColor((int) APColor.BlueSky);
         }
 
-        public void StopHighlight()
+        public override void StopHighlight()
         {
             if (label == null) return;
-            if (label.text.ToString() == "-") label.set_textColor(16777215);
+            if (label.text.ToString() == "-") label.set_textColor((int) APColor.White);
             else label?.set_textColor(dc.ui.Text.Class.COLORS.get("CE".AsHaxeString()));
+        }
+
+        public override void Act()
+        {
+            Buy();
         }
 
         public void BuyColorless()
@@ -240,10 +207,10 @@ namespace DeadCellsArchipelago {
             if (HERO == null || skill == null || internII == null || parent == null || desc == null) return;
             if (HasAffix(internII, "Colorless")) return;
 
-            if (HERO.cells >= colorlessShopPrice)
+            if (HERO.cells >= RealShopPrice(colorlessShopPrice))
             {
                 bool noStats = false;
-                HERO.substractCells(colorlessShopPrice, new Ref<bool>(ref noStats));
+                HERO.substractCells(RealShopPrice(colorlessShopPrice), new Ref<bool>(ref noStats));
                 if (cellsNumber != null)
                     cellsNumber.set_text($" {HERO.cells}".AsHaxeString());
 
@@ -265,7 +232,7 @@ namespace DeadCellsArchipelago {
             }
             else
             {
-                label?.set_textColor(16711680);
+                label?.set_textColor((int) APColor.Red);
             }
         }
 
@@ -273,18 +240,19 @@ namespace DeadCellsArchipelago {
         {
             if (HERO == null || SAVED_DATA == null || USER == null) return;
 
-            if (HERO.cells >= pokebombShopPrice)
+            if (HERO.cells >= RealShopPrice(pokebombShopPrice))
             {
                 bool noStats = false;
-                HERO.substractCells(pokebombShopPrice, new Ref<bool>(ref noStats));
+                HERO.substractCells(RealShopPrice(pokebombShopPrice), new Ref<bool>(ref noStats));
                 if (cellsNumber != null)
                     cellsNumber.set_text($" {HERO.cells}".AsHaxeString());
 
+                ResetFrontPokebomb();
                 SAVED_DATA?.numberOfPokebombUse += USER.bossRuneActivated+1;
             }
             else
             {
-                label?.set_textColor(16711680);
+                label?.set_textColor((int) APColor.Red);
             }
         }
 
@@ -293,10 +261,10 @@ namespace DeadCellsArchipelago {
             if (HERO == null || skill == null || internII == null || parent == null || desc == null) return;
             if (HasAffix(internII, "Legendary")) return;
 
-            if (HERO.cells >= legendaryShopPrice)
+            if (HERO.cells >= RealShopPrice(legendaryShopPrice))
             {
                 bool noStats = false;
-                HERO.substractCells(legendaryShopPrice, new Ref<bool>(ref noStats));
+                HERO.substractCells(RealShopPrice(legendaryShopPrice), new Ref<bool>(ref noStats));
                 if (cellsNumber != null)
                     cellsNumber.set_text($" {HERO.cells}".AsHaxeString());
 
@@ -323,8 +291,13 @@ namespace DeadCellsArchipelago {
             }
             else
             {
-                label?.set_textColor(16711680);
+                label?.set_textColor((int) APColor.Red);
             }
+        }
+
+        private int RealShopPrice(int basicPrice)
+        {
+            return (int) (basicPrice*((100-GLOBAL_DATA!.reducedPercentageShop)/100.0));
         }
     }
 }
