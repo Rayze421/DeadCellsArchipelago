@@ -113,6 +113,7 @@
             "Progressive Recycling:2",
             "Progressive Gold Reserves:5"
         ],
+        "Boomerang": "Homunculus Rune",
         "Boss Knight Outfit": [
             "tier:1:1",
             "tier:2:1",
@@ -255,6 +256,9 @@
             ],
             [
                 "region:Cemetery"
+            ],
+            [
+                "region:Cavern"
             ]
         ],
         "Marksman's Bow": [
